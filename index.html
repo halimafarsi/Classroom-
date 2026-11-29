@@ -247,6 +247,94 @@ body.presente .flottant{display:flex}
 #tele textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface-2);font-size:1.05rem;resize:vertical}
 .tele-petit{font-size:.95rem;color:var(--text-dim);display:grid;gap:4px}
 
+/* ---------- Séquences ---------- */
+.seq-entete{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;height:74px;padding:12px 14px;border:0;width:100%;text-align:left;background:linear-gradient(135deg,var(--ink),var(--ink-2));color:var(--on-ink)}
+.seq-disc{font-weight:800;font-size:1.05rem;min-width:0;overflow-wrap:anywhere}
+.seq-niv{font-size:.8rem;background:var(--pencil);color:#2a2000;border-radius:999px;padding:3px 9px;font-weight:700;white-space:nowrap}
+.avancement{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden;margin-top:6px}
+.avancement i{display:block;height:100%;background:var(--ok)}
+#vueSeq{min-height:100%;background:var(--paper)}
+.seq-page{padding-bottom:60px}
+.seq-barre{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--ink);color:var(--on-ink);padding-block:10px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--ink)}
+.seq-barre-int{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.seq-barre .btn{background:var(--ink-2);border-color:transparent;color:var(--on-ink)}
+.seq-barre .btn:disabled{opacity:.35}
+.seq-titre{flex:1;min-width:0}
+.seq-titre b{display:block;font-size:1.1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seq-titre small{color:var(--on-ink-dim)}
+.seq-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.seq-barre-int{flex-wrap:wrap}.seq-actions{width:100%;justify-content:flex-start}}
+.seq-corps{display:flex;flex-direction:column;gap:16px;padding-top:18px}
+.seq-bloc{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.seq-bloc h3{margin:0;font-size:1.05rem}
+.seq-bloc>.aide{margin:-6px 0 0}
+.form-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px 14px}
+.champ{display:flex;flex-direction:column;gap:5px;min-width:0}
+.champ.large{grid-column:1/-1}
+.champ>label,.etiquette{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim)}
+.champ input[type=text],.champ input[type=date],.champ input[type=number],.champ select,.champ textarea,.rangee-g select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--surface-2);min-width:0}
+.champ textarea{resize:vertical;line-height:1.4;field-sizing:content;min-height:4.2em}
+.champ input:focus,.champ select:focus,.champ textarea:focus{outline:2px solid var(--chalk);outline-offset:0;border-color:var(--chalk)}
+.champ small{color:var(--text-dim);font-size:.8rem}
+.pastille-cycle{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:.82rem;font-weight:700;white-space:nowrap}
+.puces{display:flex;flex-wrap:wrap;gap:6px}
+.puce{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:7px 12px;font-size:.88rem;text-align:left;line-height:1.25}
+.puce.on{background:var(--chalk);border-color:var(--chalk);color:#fff}
+.puce.ajout-puce{border-style:dashed;color:var(--chalk);background:transparent;font-weight:700}
+.rangee-g{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rangee-g select{flex:1 1 220px;width:auto}
+.seances{display:flex;flex-direction:column;gap:8px}
+.seance-ligne{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--surface-2)}
+.seance-ligne .num{font-weight:800;color:var(--chalk);min-width:2.2em;font-variant-numeric:tabular-nums}
+.seance-txt{flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px 0}
+.seance-txt b{display:block;overflow-wrap:anywhere}
+.seance-txt small{color:var(--text-dim)}
+.seance-ligne.faite .num{color:var(--ok)}
+.seance-ligne.faite b{color:var(--text-dim)}
+.seance-act{display:flex;gap:0}
+.seance-act .w-act:disabled{opacity:.3}
+.fait-lbl{display:flex;align-items:center;gap:5px;font-size:.82rem;font-weight:600;color:var(--text-dim);white-space:nowrap}
+.fait-lbl input{width:20px;height:20px;accent-color:var(--ok)}
+.fait-lbl.grand{font-size:.95rem;color:var(--text);min-height:40px}
+@media (max-width:560px){.seance-ligne{flex-wrap:wrap}.seance-txt{flex-basis:calc(100% - 3.5em)}.fait-lbl{margin-left:2.8em}.seance-act{margin-left:auto}}
+.deroul-tete{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.total-phases{font-weight:800;font-variant-numeric:tabular-nums;padding:4px 10px;border-radius:999px;background:var(--surface-2)}
+.total-phases.ok{color:var(--ok)}
+.total-phases.trop{color:#fff;background:var(--danger)}
+.frise{display:flex;height:30px;border-radius:8px;overflow:hidden;gap:2px;background:var(--surface-2)}
+.frise .seg{display:flex;align-items:center;justify-content:center;color:#fff;font-size:.75rem;font-weight:700;min-width:0;overflow:hidden;white-space:nowrap}
+.frise .seg.libre{background:repeating-linear-gradient(45deg,var(--surface-2) 0 6px,var(--line) 6px 8px);color:var(--text-dim)}
+.phases{display:flex;flex-direction:column;gap:10px}
+.phase{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.phase-haut{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.phase-num{width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.85rem;flex:0 0 auto}
+.phase-haut input,.phase-haut select{border:1px solid var(--line);border-radius:9px;padding:7px 9px;background:var(--surface-2)}
+.phase-nom{flex:1 1 180px;min-width:0;font-weight:700}
+.duree-lbl{display:flex;align-items:center;gap:4px;font-size:.85rem;color:var(--text-dim)}
+.phase-duree{width:64px}
+.phase-corps{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.phase-corps{grid-template-columns:1fr}}
+#impression{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff!important;color:#000}
+  body>*:not(#impression){display:none!important}
+  body::before{display:none}
+  #impression{display:block!important;font:10.5pt/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#000}
+  #impression h1{font-size:18pt;margin:0 0 2pt}
+  #impression h2{font-size:13pt;margin:14pt 0 4pt;border-bottom:2px solid #1f8a70;padding-bottom:2pt}
+  .imp-sous{margin:0 0 8pt;color:#444}
+  .imp-tab{width:100%;border-collapse:collapse;margin:6pt 0}
+  .imp-tab th,.imp-tab td{border:1px solid #999;padding:4pt 6pt;vertical-align:top;text-align:left;white-space:pre-wrap}
+  .imp-tab tbody th{width:28%;background:#eef4f1}
+  .imp-deroul td:nth-child(2),.imp-deroul td:nth-child(4){white-space:nowrap}
+  .imp-deroul thead th{background:#eef4f1}
+  .imp-seance{break-before:page}
+  #impression>.imp-seance:first-child{break-before:auto}
+  tr{break-inside:avoid}
+}
+
 /* ---------- Fenêtres ---------- */
 .voile{position:fixed;inset:0;background:rgba(8,14,20,.55);display:grid;place-items:center;z-index:10000;padding:16px}
 .boite{background:var(--surface);color:var(--text);border-radius:16px;padding:20px;width:min(460px,100%);max-height:85vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.35)}
@@ -283,7 +371,12 @@ body.presente .flottant{display:flex}
 
   <main class="wrap">
     <section class="bloc">
-      <h2>Mes cours</h2>
+      <h2>Mes séquences <span class="aide" style="text-transform:none;letter-spacing:0">Fiches de préparation, séance par séance</span></h2>
+      <div class="grille" id="listeSeq"></div>
+    </section>
+
+    <section class="bloc">
+      <h2>Mes cours <span class="aide" style="text-transform:none;letter-spacing:0">Ce que vous projetez au tableau</span></h2>
       <div class="grille" id="listeCours"></div>
     </section>
 
@@ -325,6 +418,10 @@ body.presente .flottant{display:flex}
     </section>
   </main>
 </div>
+
+<!-- ============ SÉQUENCES ============ -->
+<div id="vueSeq" hidden></div>
+<div id="impression"></div>
 
 <!-- ============ ÉDITEUR ============ -->
 <div id="editeur" hidden>
@@ -477,7 +574,7 @@ const Stock = {
 /* =========================================================
    État
    ========================================================= */
-let S = { version: 1, cours: [], bibliotheque: [] };
+let S = { version: 1, cours: [], bibliotheque: [], sequences: [] };
 let courant = { cours: null, idx: 0 };
 let fichierLie = null, fichierActif = false;
 let minuteSauve = null;
@@ -506,18 +603,22 @@ async function sauver() {
     etat("Échec de l'enregistrement : espace plein ? Enregistrez une copie.", true);
   }
 }
-const paquet = () => ({ app: 'tableau-classe', version: 1, exporte: new Date().toISOString(), cours: S.cours, bibliotheque: S.bibliotheque });
+const paquet = () => ({ app: 'tableau-classe', version: 2, exporte: new Date().toISOString(), cours: S.cours, bibliotheque: S.bibliotheque, sequences: S.sequences });
 
 function fusionner(data) {
-  if (!data || !Array.isArray(data.cours)) throw new Error('format');
-  let ajout = 0, maj = 0;
-  for (const c of data.cours) {
-    const i = S.cours.findIndex(x => x.id === c.id);
-    if (i < 0) { S.cours.push(c); ajout++; }
-    else if ((c.modifie || 0) > (S.cours[i].modifie || 0)) { S.cours[i] = c; maj++; }
-  }
+  if (!data || (!Array.isArray(data.cours) && !Array.isArray(data.sequences))) throw new Error('format');
+  let ajout = 0, maj = 0, seq = 0;
+  const fus = (liste, arr, compte) => {
+    for (const c of arr || []) {
+      const i = liste.findIndex(x => x.id === c.id);
+      if (i < 0) { liste.push(c); compte(1); }
+      else if ((c.modifie || 0) > (liste[i].modifie || 0)) { liste[i] = c; compte(0); }
+    }
+  };
+  fus(S.cours, data.cours, n => n ? ajout++ : maj++);
+  fus(S.sequences, data.sequences, () => seq++);
   for (const b of data.bibliotheque || []) if (!S.bibliotheque.some(x => x.id === b.id)) S.bibliotheque.push(b);
-  return { ajout, maj };
+  return { ajout, maj, seq };
 }
 
 /* =========================================================
@@ -959,6 +1060,7 @@ function apercu(c) {
   return b;
 }
 function rendreAccueil() {
+  Seq.rendreListe();
   const L = $('#listeCours'); L.innerHTML = '';
   L.append(h('button', { class: 'carte nouveau', onclick: creerCours }, h('span', {}, '+'), 'Nouveau cours'));
   [...S.cours].sort((a, b) => (b.modifie || 0) - (a.modifie || 0)).forEach(c => {
@@ -1003,7 +1105,7 @@ const ecran = () => courant.cours.ecrans[courant.idx];
 
 function ouvrir(id) {
   courant.cours = S.cours.find(c => c.id === id); courant.idx = 0;
-  $('#accueil').hidden = true; $('#editeur').hidden = false;
+  $('#accueil').hidden = true; $('#vueSeq').hidden = true; $('#editeur').hidden = false;
   $('#titreCours').value = courant.cours.titre;
   rendreOnglets(); rendreScene(); ajusterScene();
 }
@@ -1011,7 +1113,9 @@ function fermer() {
   if (Direct.actif()) Direct.arreter(true);
   quitterPresentation();
   nettoyer(); courant.cours = null;
-  $('#editeur').hidden = true; $('#accueil').hidden = false; rendreAccueil();
+  $('#editeur').hidden = true;
+  if (Seq.retour) { const r = Seq.retour; Seq.retour = null; if (Seq.trouver(r.seq)) { Seq.ouvrir(r.seq, r.seance); return; } }
+  $('#accueil').hidden = false; rendreAccueil();
 }
 function nettoyer() { nettoyages.forEach(f => { try { f(); } catch { } }); nettoyages.clear(); }
 function nettoyerUn(id) { const f = nettoyages.get(id); if (f) { try { f(); } catch { } nettoyages.delete(id); } }
@@ -1425,6 +1529,353 @@ const Tele = {
 };
 $('#btnRejoindre').onclick = async () => { const c = await demander('Code affiché sur le tableau (6 chiffres)', '', 'Rejoindre'); if (c) Direct.rejoindre(c); };
 
+/* =========================================================
+   Séquences (collège) : fiches de préparation reliées aux cours
+   ========================================================= */
+const COLLEGE = {
+  niveaux: ['6e', '5e', '4e', '3e'],
+  cycle: n => n === '6e' ? 'Cycle 3' : n ? 'Cycle 4' : '',
+  disciplines: ['Français', 'Mathématiques', 'Histoire-géographie', 'EMC', 'Anglais', 'Espagnol', 'Allemand', 'Italien', 'SVT', 'Physique-chimie', 'Technologie', 'Sciences et technologie (6e)', 'Arts plastiques', 'Éducation musicale', 'EPS', 'Latin', 'Grec', 'Autre'],
+  periodes: ['', 'Période 1', 'Période 2', 'Période 3', 'Période 4', 'Période 5', 'Trimestre 1', 'Trimestre 2', 'Trimestre 3', 'Semestre 1', 'Semestre 2'],
+  domaines: [
+    ['D1.1', 'Langue française : comprendre, s\'exprimer'], ['D1.2', 'Langues étrangères et régionales'],
+    ['D1.3', 'Langages mathématiques, scientifiques et informatiques'], ['D1.4', 'Langages des arts et du corps'],
+    ['D2', 'Méthodes et outils pour apprendre'], ['D3', 'Formation de la personne et du citoyen'],
+    ['D4', 'Systèmes naturels et systèmes techniques'], ['D5', 'Représentations du monde et activité humaine']
+  ],
+  parcours: ['Parcours Avenir', 'Parcours citoyen', 'Parcours éducatif de santé', 'PEAC (éducation artistique et culturelle)'],
+  modalites: ['Collectif', 'Individuel', 'Binôme', 'Groupes', 'Îlots', 'Autonomie'],
+  phasesType: [['Entrée en classe, rituel', 5, 'Collectif'], ['Activité flash, rappel', 5, 'Individuel'], ['Découverte, recherche', 15, 'Binôme'], ['Mise en commun', 10, 'Collectif'], ['Institutionnalisation, trace écrite', 10, 'Collectif'], ['Entraînement', 7, 'Individuel'], ['Bilan, devoirs', 3, 'Collectif']],
+  competences(d) {
+    const sciences = ['Pratiquer des démarches scientifiques et technologiques', 'Concevoir, créer, réaliser', "S'approprier des outils et des méthodes", 'Pratiquer des langages', 'Mobiliser des outils numériques', 'Adopter un comportement éthique et responsable', "Se situer dans l'espace et dans le temps"];
+    const langues = ['Écouter et comprendre', 'Lire et comprendre', 'Parler en continu', 'Écrire', 'Réagir et dialoguer', "Découvrir les aspects culturels d'une langue"];
+    return ({
+      'Mathématiques': ['Chercher', 'Modéliser', 'Représenter', 'Raisonner', 'Calculer', 'Communiquer'],
+      'Français': ["Comprendre et s'exprimer à l'oral", 'Lire', 'Écrire', 'Comprendre le fonctionnement de la langue', "Acquérir des éléments de culture littéraire et artistique"],
+      'Histoire-géographie': ['Se repérer dans le temps', "Se repérer dans l'espace", 'Raisonner, justifier une démarche', "S'informer dans le monde du numérique", 'Analyser et comprendre un document', 'Pratiquer différents langages', 'Coopérer et mutualiser'],
+      'EMC': ['Respecter autrui', 'Acquérir et partager les valeurs de la République', 'Construire une culture civique'],
+      'SVT': sciences, 'Physique-chimie': sciences, 'Technologie': sciences, 'Sciences et technologie (6e)': sciences,
+      'Anglais': langues, 'Espagnol': langues, 'Allemand': langues, 'Italien': langues,
+      'EPS': ['Développer sa motricité et apprendre à s\'exprimer avec son corps', "S'approprier des méthodes et outils par la pratique", 'Partager des règles, assumer des rôles et des responsabilités', 'Apprendre à entretenir sa santé', "S'approprier une culture physique sportive et artistique"],
+      'Arts plastiques': ['Expérimenter, produire, créer', 'Mettre en œuvre un projet', "S'exprimer, analyser sa pratique", 'Se repérer dans les domaines liés aux arts'],
+      'Éducation musicale': ['Réaliser des projets musicaux', 'Écouter, comparer, construire une culture musicale', 'Explorer, imaginer, créer et produire', 'Échanger, partager, argumenter']
+    })[d] || [];
+  }
+};
+const COULEURS_PHASES = ['#1f8a70', '#2c6fbb', '#e08a1e', '#8a4fbf', '#c8453a', '#3a9ca6', '#b0882a', '#5b6873'];
+
+function nouvelleSequence() {
+  return {
+    id: uid(), titre: '', discipline: 'Mathématiques', niveau: '5e', classes: '', periode: '', debut: '', fin: '',
+    problematique: '', attendus: '', connaissances: '', objectifs: '', prerequis: '',
+    competences: [], domaines: [], parcours: [], tacheFinale: '', evalDiag: '', evalForm: '', evalSomm: '',
+    differenciation: '', materiel: '', notes: '', seances: [], modifie: Date.now()
+  };
+}
+function nouvelleSeance() {
+  return { id: uid(), titre: '', date: '', duree: 55, objectif: '', competences: [], deroulement: [], traceEcrite: '', devoirs: '', differenciation: '', bilan: '', fait: false, coursId: null };
+}
+const nouvellePhase = (phase = '', duree = 10, modalite = 'Collectif') => ({ id: uid(), phase, duree, modalite, enseignant: '', eleves: '', materiel: '' });
+const dureeTxt = m => m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '') : m + ' min';
+const dateCourte = d => d ? new Date(d + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+
+/* Champs de formulaire liés aux données */
+function champ(obj, cle, label, o = {}) {
+  const id = 'c-' + cle + '-' + (obj.id || '') + (o.suffixe || '');
+  let inp;
+  if (o.type === 'textarea') { inp = h('textarea', { id, rows: o.rows || 3, placeholder: o.placeholder || '' }); inp.value = obj[cle] || ''; }
+  else if (o.type === 'select') { inp = h('select', { id }, o.options.map(x => Array.isArray(x) ? h('option', { value: x[0] }, x[1]) : h('option', { value: x }, x || '—'))); inp.value = obj[cle] ?? ''; }
+  else { inp = h('input', { id, type: o.type || 'text', placeholder: o.placeholder || '', min: o.min, step: o.step }); inp.value = obj[cle] ?? ''; }
+  const maj = () => { obj[cle] = o.type === 'number' ? Math.max(0, +inp.value || 0) : inp.value; Seq.modif(); o.apres && o.apres(inp.value); };
+  inp.addEventListener('input', maj); if (o.type === 'select') inp.addEventListener('change', maj);
+  return h('div', { class: 'champ' + (o.large ? ' large' : '') }, h('label', { for: id }, label), inp, o.aide ? h('small', {}, o.aide) : null);
+}
+function puces(obj, cle, liste, o = {}) {
+  if (!Array.isArray(obj[cle])) obj[cle] = [];
+  const zone = h('div', { class: 'puces' });
+  const dessiner = () => {
+    zone.innerHTML = '';
+    const tout = [...liste.map(x => Array.isArray(x) ? x : [x, x]), ...obj[cle].filter(v => !liste.some(x => (Array.isArray(x) ? x[0] : x) === v)).map(v => [v, v])];
+    tout.forEach(([v, txt]) => zone.append(h('button', {
+      type: 'button', class: 'puce' + (obj[cle].includes(v) ? ' on' : ''), 'aria-pressed': obj[cle].includes(v) ? 'true' : 'false',
+      onclick: () => { obj[cle] = obj[cle].includes(v) ? obj[cle].filter(x => x !== v) : [...obj[cle], v]; Seq.modif(); dessiner(); }
+    }, Array.isArray(liste[0]) && v !== txt ? [h('b', {}, v), ' ', txt] : txt)));
+    if (o.libre) zone.append(h('button', { type: 'button', class: 'puce ajout-puce', onclick: async () => { const t = await demander(o.libre, ''); if (t && !obj[cle].includes(t)) { obj[cle].push(t); Seq.modif(); dessiner(); } } }, '+ Ajouter'));
+    if (!tout.length && !o.libre) zone.append(h('span', { class: 'aide' }, o.vide || 'Rien à choisir.'));
+  };
+  dessiner();
+  return h('div', { class: 'champ large' }, h('span', { class: 'etiquette' }, o.label), zone);
+}
+
+const Seq = {
+  courante: null, seance: null, retour: null,
+  modif() { if (this.courante) modifie(this.courante); },
+  trouver(id) { return S.sequences.find(s => s.id === id); },
+
+  /* --- Accueil --- */
+  rendreListe() {
+    const L = $('#listeSeq'); if (!L) return; L.innerHTML = '';
+    L.append(h('button', { class: 'carte nouveau', onclick: () => this.creer() }, h('span', {}, '+'), 'Nouvelle séquence'));
+    [...S.sequences].sort((a, b) => (b.modifie || 0) - (a.modifie || 0)).forEach(s => {
+      const n = s.seances.length, faites = s.seances.filter(x => x.fait).length;
+      const total = s.seances.reduce((a, x) => a + (+x.duree || 0), 0);
+      L.append(h('article', { class: 'carte' },
+        h('button', { class: 'seq-entete', onclick: () => this.ouvrir(s.id) },
+          h('span', { class: 'seq-disc' }, s.discipline || 'Discipline'), h('span', { class: 'seq-niv' }, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' · '))),
+        h('div', { class: 'corps' }, h('h3', {}, s.titre || 'Séquence sans titre'),
+          h('div', { class: 'meta' }, [n + ' séance' + (n > 1 ? 's' : ''), total ? dureeTxt(total) : '', s.periode, s.classes].filter(Boolean).join(' · ')),
+          n ? h('div', { class: 'avancement', title: faites + ' séance(s) réalisée(s) sur ' + n }, h('i', { style: `width:${faites / n * 100}%` })) : null,
+          n ? h('div', { class: 'meta' }, faites + ' / ' + n + ' réalisée' + (faites > 1 ? 's' : '')) : null),
+        h('div', { class: 'actions' },
+          h('button', { class: 'btn small primary', onclick: () => this.ouvrir(s.id) }, 'Ouvrir'),
+          h('button', { class: 'btn small', onclick: () => this.dupliquer(s) }, 'Dupliquer'),
+          h('button', { class: 'btn small', onclick: () => this.exporter(s) }, 'Exporter'),
+          h('button', { class: 'btn small ghost danger', onclick: () => this.supprimer(s) }, 'Supprimer'))));
+    });
+  },
+  creer() { const s = nouvelleSequence(); S.sequences.push(s); modifie(s); this.ouvrir(s.id); setTimeout(() => $('#c-titre-' + s.id)?.focus(), 50); },
+  dupliquer(s) {
+    const n = clone(s); n.id = uid(); n.titre = (s.titre || 'Séquence') + ' (copie)'; n.modifie = Date.now();
+    n.seances.forEach(x => { x.id = uid(); x.fait = false; x.bilan = ''; x.date = ''; x.deroulement.forEach(p => p.id = uid()); });
+    S.sequences.push(n); modifie(n); this.rendreListe(); toast('Séquence dupliquée : les dates, bilans et coches « réalisée » sont remis à zéro.');
+  },
+  async supprimer(s) {
+    if (!(await confirmer('Supprimer « ' + (s.titre || 'cette séquence') + ' » ?', 'La fiche et ses séances seront effacées de cet appareil. Les cours liés au tableau sont conservés.'))) return;
+    S.sequences = S.sequences.filter(x => x !== s); modifie(null); if (this.courante === s) this.fermer(); else this.rendreListe();
+  },
+  exporter(s) {
+    const cours = S.cours.filter(c => s.seances.some(x => x.coursId === c.id));
+    exporter(cours, s.titre || 'sequence', [s]);
+  },
+
+  /* --- Navigation --- */
+  vue() { return $('#vueSeq'); },
+  ouvrir(id, seanceId = null) {
+    this.courante = this.trouver(id); if (!this.courante) return;
+    this.seance = seanceId ? this.courante.seances.find(x => x.id === seanceId) : null;
+    $('#accueil').hidden = true; $('#editeur').hidden = true; this.vue().hidden = false;
+    this.rendre(); window.scrollTo(0, 0);
+  },
+  fermer() { this.courante = this.seance = null; this.vue().hidden = true; this.vue().innerHTML = ''; $('#accueil').hidden = false; rendreAccueil(); },
+  ouvrirSeance(se) { this.seance = se; this.rendre(); window.scrollTo(0, 0); },
+
+  rendre() { const v = this.vue(); v.innerHTML = ''; v.append(this.seance ? this.pageSeance() : this.pageSequence()); },
+
+  barre(retour, titre, sous, actions) {
+    return h('header', { class: 'seq-barre' }, h('div', { class: 'seq-barre-int' },
+      h('button', { class: 'btn', onclick: retour, 'aria-label': 'Retour' }, '←'),
+      h('div', { class: 'seq-titre' }, h('b', { id: 'seqBarreTitre' }, titre), h('small', {}, sous)),
+      h('div', { class: 'seq-actions' }, actions)));
+  },
+  bloc(titre, aide, ...kids) { return h('section', { class: 'seq-bloc' }, h('h3', {}, titre), aide ? h('p', { class: 'aide' }, aide) : null, h('div', { class: 'form-grille' }, ...kids)); },
+
+  /* --- Fiche séquence --- */
+  pageSequence() {
+    const s = this.courante;
+    const majTitre = () => { $('#seqBarreTitre').textContent = s.titre || 'Séquence sans titre'; };
+    let zoneComp;
+    const dessinerComp = () => { zoneComp.innerHTML = ''; zoneComp.append(puces(s, 'competences', COLLEGE.competences(s.discipline), { label: 'Compétences travaillées (' + (s.discipline || 'discipline') + ')', libre: 'Ajouter une compétence ou un attendu', vide: 'Ajoutez vos compétences.' })); };
+    zoneComp = h('div', { class: 'champ large' }); dessinerComp();
+    const cyc = h('span', { class: 'pastille-cycle' }, COLLEGE.cycle(s.niveau));
+    const page = h('div', { class: 'seq-page' },
+      this.barre(() => this.fermer(), s.titre || 'Séquence sans titre', 'Fiche de séquence', [
+        h('button', { class: 'btn', onclick: () => this.imprimer(s) }, '🖨 Imprimer'),
+        h('button', { class: 'btn', onclick: () => this.exporter(s) }, '⬇ Exporter')]),
+      h('div', { class: 'wrap seq-corps' },
+        this.bloc('Identification', null,
+          champ(s, 'titre', 'Titre de la séquence', { large: true, placeholder: 'Ex. : Les nombres relatifs', apres: majTitre }),
+          champ(s, 'discipline', 'Discipline', { type: 'select', options: COLLEGE.disciplines, apres: dessinerComp }),
+          h('div', { class: 'champ' }, h('label', { for: 'c-niveau-' + s.id }, 'Niveau'),
+            h('div', { style: 'display:flex;gap:8px;align-items:center' }, (() => { const c = champ(s, 'niveau', '', { type: 'select', options: COLLEGE.niveaux, apres: v => { cyc.textContent = COLLEGE.cycle(v); } }).querySelector('select'); c.style.flex = '1'; return c; })(), cyc)),
+          champ(s, 'classes', 'Classe(s)', { placeholder: 'Ex. : 5e B, 5e D' }),
+          champ(s, 'periode', 'Période', { type: 'select', options: COLLEGE.periodes }),
+          champ(s, 'debut', 'Début', { type: 'date' }),
+          champ(s, 'fin', 'Fin', { type: 'date' })),
+        this.bloc('Intentions', 'Ce que les élèves vont apprendre et pourquoi.',
+          champ(s, 'problematique', 'Problématique ou question de départ', { type: 'textarea', large: true, rows: 2 }),
+          champ(s, 'attendus', 'Attendus de fin de cycle', { type: 'textarea', large: true, placeholder: 'Repris du programme du cycle' }),
+          champ(s, 'connaissances', 'Connaissances et compétences associées', { type: 'textarea', large: true }),
+          champ(s, 'objectifs', 'Objectifs de la séquence', { type: 'textarea', large: true, placeholder: 'À la fin de la séquence, les élèves seront capables de…' }),
+          champ(s, 'prerequis', 'Prérequis', { type: 'textarea', large: true, rows: 2 })),
+        this.bloc('Compétences et socle commun', 'Touchez une étiquette pour la sélectionner.',
+          zoneComp,
+          puces(s, 'domaines', COLLEGE.domaines, { label: 'Domaines du socle commun' }),
+          puces(s, 'parcours', COLLEGE.parcours, { label: 'Parcours éducatifs' })),
+        this.bloc('Tâche finale et évaluation', null,
+          champ(s, 'tacheFinale', 'Tâche finale ou projet', { type: 'textarea', large: true }),
+          champ(s, 'evalDiag', 'Évaluation diagnostique', { type: 'textarea' }),
+          champ(s, 'evalForm', 'Évaluation formative', { type: 'textarea' }),
+          champ(s, 'evalSomm', 'Évaluation sommative', { type: 'textarea' })),
+        this.bloc('Différenciation et ressources', null,
+          champ(s, 'differenciation', 'Différenciation', { type: 'textarea', placeholder: 'Aides, PAP, PPS, élèves allophones, approfondissements…' }),
+          champ(s, 'materiel', 'Matériel et ressources', { type: 'textarea', placeholder: 'Manuel p. …, fiches, logiciels, vidéos…' }),
+          champ(s, 'notes', 'Notes', { type: 'textarea' })),
+        this.blocSeances()));
+    return page;
+  },
+  blocSeances() {
+    const s = this.courante, liste = h('div', { class: 'seances' });
+    const total = s.seances.reduce((a, x) => a + (+x.duree || 0), 0);
+    s.seances.forEach((se, i) => {
+      const cours = S.cours.find(c => c.id === se.coursId);
+      const cb = h('input', { type: 'checkbox', 'aria-label': 'Séance réalisée' }); cb.checked = !!se.fait;
+      cb.onchange = () => { se.fait = cb.checked; this.modif(); ligne.classList.toggle('faite', se.fait); };
+      const ligne = h('div', { class: 'seance-ligne' + (se.fait ? ' faite' : '') },
+        h('span', { class: 'num' }, 'S' + (i + 1)),
+        h('button', { class: 'seance-txt', onclick: () => this.ouvrirSeance(se) },
+          h('b', {}, se.titre || 'Séance sans titre'),
+          h('small', {}, [dateCourte(se.date), se.duree ? dureeTxt(+se.duree) : '', se.deroulement.length ? se.deroulement.length + ' phase(s)' : '', cours ? '▶ tableau prêt' : ''].filter(Boolean).join(' · ') || 'À préparer')),
+        h('label', { class: 'fait-lbl', title: 'Séance réalisée' }, cb, h('span', {}, 'Faite')),
+        h('div', { class: 'seance-act' },
+          h('button', { class: 'w-act', title: 'Monter', disabled: i === 0, onclick: () => { [s.seances[i - 1], s.seances[i]] = [s.seances[i], s.seances[i - 1]]; this.modif(); this.rendre(); } }, '↑'),
+          h('button', { class: 'w-act', title: 'Descendre', disabled: i === s.seances.length - 1, onclick: () => { [s.seances[i + 1], s.seances[i]] = [s.seances[i], s.seances[i + 1]]; this.modif(); this.rendre(); } }, '↓'),
+          h('button', { class: 'w-act', title: 'Dupliquer', onclick: () => { const n = clone(se); n.id = uid(); n.titre += ' (copie)'; n.fait = false; n.coursId = null; n.deroulement.forEach(p => p.id = uid()); s.seances.splice(i + 1, 0, n); this.modif(); this.rendre(); } }, '⧉'),
+          h('button', { class: 'w-act', title: 'Supprimer', onclick: async () => { if (await confirmer('Supprimer la séance ' + (i + 1) + ' ?', se.titre || '')) { s.seances.splice(i, 1); this.modif(); this.rendre(); } } }, '✕')));
+      liste.append(ligne);
+    });
+    if (!s.seances.length) liste.append(h('div', { class: 'vide' }, 'Aucune séance pour l\'instant. Ajoutez la première : vous pourrez y détailler le déroulement et créer son tableau.'));
+    return h('section', { class: 'seq-bloc' },
+      h('h3', {}, 'Progression : ' + s.seances.length + ' séance' + (s.seances.length > 1 ? 's' : '') + (total ? ' · ' + dureeTxt(total) : '')),
+      liste,
+      h('div', { class: 'rangee-g' }, h('button', { class: 'btn primary', onclick: () => { const se = nouvelleSeance(); s.seances.push(se); this.modif(); this.ouvrirSeance(se); setTimeout(() => $('#c-titre-' + se.id)?.focus(), 50); } }, '+ Ajouter une séance')));
+  },
+
+  /* --- Fiche séance --- */
+  pageSeance() {
+    const s = this.courante, se = this.seance, i = s.seances.indexOf(se);
+    const majTitre = () => { $('#seqBarreTitre').textContent = 'Séance ' + (i + 1) + (se.titre ? ' : ' + se.titre : ''); };
+    const frise = h('div', { class: 'frise' }), totalEl = h('span', { class: 'total-phases' });
+    const majFrise = () => {
+      frise.innerHTML = ''; const tot = se.deroulement.reduce((a, p) => a + (+p.duree || 0), 0), cible = +se.duree || 0;
+      se.deroulement.forEach((p, k) => frise.append(h('div', { class: 'seg', title: p.phase + ' · ' + p.duree + ' min', style: `flex:${Math.max(+p.duree || 0, 1)};background:${COULEURS_PHASES[k % COULEURS_PHASES.length]}` }, h('span', {}, (p.duree || 0) + "'"))));
+      if (cible > tot) frise.append(h('div', { class: 'seg libre', style: `flex:${cible - tot}` }, h('span', {}, (cible - tot) + "' libres")));
+      totalEl.textContent = `${tot} / ${cible} min`; totalEl.className = 'total-phases ' + (tot > cible ? 'trop' : tot === cible ? 'ok' : '');
+    };
+    const phases = h('div', { class: 'phases' });
+    const dessinerPhases = () => {
+      phases.innerHTML = '';
+      se.deroulement.forEach((p, k) => {
+        const mod = h('select', { 'aria-label': 'Modalité' }, COLLEGE.modalites.map(m => h('option', { value: m }, m))); mod.value = p.modalite;
+        mod.onchange = () => { p.modalite = mod.value; this.modif(); };
+        phases.append(h('div', { class: 'phase', style: `--c:${COULEURS_PHASES[k % COULEURS_PHASES.length]}` },
+          h('div', { class: 'phase-haut' },
+            h('span', { class: 'phase-num' }, k + 1),
+            (() => { const x = h('input', { type: 'text', 'aria-label': 'Nom de la phase', placeholder: 'Nom de la phase', class: 'phase-nom' }); x.value = p.phase; x.oninput = () => { p.phase = x.value; this.modif(); majFrise(); }; return x; })(),
+            (() => { const x = h('input', { type: 'number', min: 0, step: 1, 'aria-label': 'Durée en minutes', class: 'phase-duree' }); x.value = p.duree; x.oninput = () => { p.duree = Math.max(0, +x.value || 0); this.modif(); majFrise(); }; return h('label', { class: 'duree-lbl' }, x, 'min'); })(),
+            mod,
+            h('div', { class: 'seance-act' },
+              h('button', { class: 'w-act', title: 'Monter', disabled: k === 0, onclick: () => { [se.deroulement[k - 1], se.deroulement[k]] = [se.deroulement[k], se.deroulement[k - 1]]; this.modif(); dessinerPhases(); majFrise(); } }, '↑'),
+              h('button', { class: 'w-act', title: 'Descendre', disabled: k === se.deroulement.length - 1, onclick: () => { [se.deroulement[k + 1], se.deroulement[k]] = [se.deroulement[k], se.deroulement[k + 1]]; this.modif(); dessinerPhases(); majFrise(); } }, '↓'),
+              h('button', { class: 'w-act', title: 'Supprimer la phase', onclick: () => { se.deroulement.splice(k, 1); this.modif(); dessinerPhases(); majFrise(); } }, '✕'))),
+          h('div', { class: 'phase-corps' },
+            champ(p, 'enseignant', "Rôle de l'enseignant", { type: 'textarea', rows: 2 }),
+            champ(p, 'eleves', 'Activité des élèves', { type: 'textarea', rows: 2 }),
+            champ(p, 'materiel', 'Matériel, supports', { large: true }))));
+      });
+      if (!se.deroulement.length) phases.append(h('div', { class: 'vide' }, 'Pas encore de phase. Partez du déroulement type d\'une heure de collège, ou ajoutez vos phases une à une.'));
+    };
+    dessinerPhases(); majFrise();
+    let zoneLien = h('div', { class: 'champ large' });
+    const dessinerLien = () => {
+      zoneLien.innerHTML = '';
+      const sel = h('select', { id: 'c-cours-' + se.id }, h('option', { value: '' }, '— Aucun cours relié —'), S.cours.map(c => h('option', { value: c.id }, c.titre)));
+      sel.value = se.coursId || ''; sel.onchange = () => { se.coursId = sel.value || null; this.modif(); dessinerLien(); };
+      zoneLien.append(h('label', { for: sel.id }, 'Tableau projeté en classe'), h('div', { class: 'rangee-g' }, sel,
+        se.coursId ? h('button', { class: 'btn primary', onclick: () => this.projeter(se) }, '▶ Ouvrir le tableau')
+          : h('button', { class: 'btn primary', onclick: () => { this.creerTableau(s, se, i); dessinerLien(); } }, '✨ Créer le tableau de cette séance')),
+        h('small', {}, se.coursId ? 'Le tableau s\'ouvre avec ses écrans, prêt à projeter.' : 'Crée un cours avec le titre, l\'objectif, les étapes de la séance, un minuteur et la trace écrite.'));
+    };
+    dessinerLien();
+    const fait = h('input', { type: 'checkbox', id: 'c-fait-' + se.id }); fait.checked = !!se.fait; fait.onchange = () => { se.fait = fait.checked; this.modif(); };
+    return h('div', { class: 'seq-page' },
+      this.barre(() => { this.seance = null; this.rendre(); }, 'Séance ' + (i + 1) + (se.titre ? ' : ' + se.titre : ''), s.titre || 'Séquence sans titre', [
+        h('button', { class: 'btn', onclick: () => this.imprimer(s, se) }, '🖨 Imprimer'),
+        h('button', { class: 'btn', disabled: i === 0, 'aria-label': 'Séance précédente', onclick: () => this.ouvrirSeance(s.seances[i - 1]) }, '◀'),
+        h('button', { class: 'btn', disabled: i === s.seances.length - 1, 'aria-label': 'Séance suivante', onclick: () => this.ouvrirSeance(s.seances[i + 1]) }, '▶')]),
+      h('div', { class: 'wrap seq-corps' },
+        this.bloc('La séance', null,
+          champ(se, 'titre', 'Titre de la séance', { large: true, placeholder: 'Ex. : Découvrir les nombres négatifs', apres: majTitre }),
+          champ(se, 'date', 'Date', { type: 'date' }),
+          champ(se, 'duree', 'Durée (min)', { type: 'number', min: 0, step: 5, apres: majFrise }),
+          h('div', { class: 'champ' }, h('label', { for: fait.id }, 'Statut'), h('label', { class: 'fait-lbl grand' }, fait, h('span', {}, 'Séance réalisée'))),
+          champ(se, 'objectif', 'Objectif de la séance', { type: 'textarea', large: true, rows: 2, placeholder: 'Les élèves seront capables de…' }),
+          puces(se, 'competences', s.competences, { label: 'Compétences travaillées', vide: 'Choisissez d\'abord les compétences dans la fiche de séquence.' }),
+          zoneLien),
+        h('section', { class: 'seq-bloc' },
+          h('div', { class: 'deroul-tete' }, h('h3', {}, 'Déroulement'), totalEl),
+          frise, phases,
+          h('div', { class: 'rangee-g' },
+            h('button', { class: 'btn primary', onclick: () => { se.deroulement.push(nouvellePhase()); this.modif(); dessinerPhases(); majFrise(); } }, '+ Ajouter une phase'),
+            h('button', { class: 'btn', onclick: async () => {
+              if (se.deroulement.length && !(await confirmer('Remplacer le déroulement ?', 'Les phases actuelles seront remplacées par le déroulement type (55 min).', 'Remplacer'))) return;
+              se.deroulement = COLLEGE.phasesType.map(([n, d, m]) => nouvellePhase(n, d, m)); se.duree = se.duree || 55; this.modif(); dessinerPhases(); majFrise();
+            } }, '⚡ Déroulement type (55 min)'))),
+        this.bloc('Après la séance', null,
+          champ(se, 'traceEcrite', 'Trace écrite', { type: 'textarea', large: true, rows: 4, placeholder: 'Ce que les élèves notent dans le cahier' }),
+          champ(se, 'devoirs', 'Travail à la maison', { type: 'textarea', rows: 2 }),
+          champ(se, 'differenciation', 'Différenciation', { type: 'textarea', rows: 2 }),
+          champ(se, 'bilan', 'Bilan de la séance', { type: 'textarea', large: true, rows: 3, placeholder: 'Ce qui a fonctionné, ce qu\'il faut reprendre, temps réel…' }))));
+  },
+
+  /* --- Lien avec le tableau --- */
+  creerTableau(s, se, i) {
+    const c = { id: uid(), titre: [s.titre, 'S' + (i + 1) + (se.titre ? ' ' + se.titre : '')].filter(Boolean).join(' · '), ecrans: [], modifie: Date.now() };
+    const e1 = nouvelEcran('Accueil'); e1.fond = { type: 'css', v: FONDS[2] };
+    const html = `<b>${esc(se.titre || 'Séance ' + (i + 1))}</b>` + (s.titre ? `<br>${esc(s.titre)}` : '') + (se.objectif ? `<br><br>🎯 ${esc(se.objectif)}` : '');
+    const etapes = se.deroulement.length ? se.deroulement.map(p => ({ t: (p.phase || 'Étape') + (p.duree ? ' (' + p.duree + ' min)' : ''), ok: false })) : [{ t: 'Rituel d\'entrée', ok: false }, { t: 'Activité', ok: false }, { t: 'Trace écrite', ok: false }];
+    e1.widgets = [
+      { ...nouveauWidget('texte'), x: 3, y: 4, w: 58, h: 36, z: 1, data: { html, taille: 6, couleur: 0, align: 'left' } },
+      { ...nouveauWidget('horloge'), x: 64, y: 4, w: 33, h: 22, z: 2 },
+      { ...nouveauWidget('liste'), x: 3, y: 44, w: 58, h: 52, z: 3, data: { items: etapes } },
+      { ...nouveauWidget('consignes'), x: 64, y: 30, w: 33, h: 34, z: 4 },
+      { ...nouveauWidget('minuteur'), x: 64, y: 68, w: 33, h: 28, z: 5 }];
+    c.ecrans.push(e1);
+    if (se.traceEcrite) {
+      const e2 = nouvelEcran('Trace écrite'); e2.fond = { type: 'css', v: FONDS[9] };
+      e2.widgets = [{ ...nouveauWidget('texte'), x: 5, y: 5, w: 90, h: 88, z: 1, data: { html: '<b>Trace écrite</b><br>' + esc(se.traceEcrite).replace(/\n/g, '<br>'), taille: 5, couleur: 0, align: 'left' } }];
+      c.ecrans.push(e2);
+    }
+    S.cours.push(c); se.coursId = c.id; modifie(c); this.modif();
+    toast('Tableau créé. Touchez « Ouvrir le tableau » pour le voir ou le compléter.');
+  },
+  projeter(se) {
+    if (!S.cours.some(c => c.id === se.coursId)) { toast('Ce cours a été supprimé.'); se.coursId = null; this.modif(); this.rendre(); return; }
+    this.retour = { seq: this.courante.id, seance: se.id };
+    this.vue().hidden = true; ouvrir(se.coursId);
+  },
+
+  /* --- Impression --- */
+  imprimer(s, seule) {
+    const z = $('#impression'); z.innerHTML = '';
+    const lignes = rows => h('table', { class: 'imp-tab' }, h('tbody', {}, rows.filter(r => r[1] && (!Array.isArray(r[1]) || r[1].length)).map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, Array.isArray(v) ? v.join(' · ') : v)))));
+    const seanceHTML = (se, i) => h('section', { class: 'imp-seance' },
+      h('h2', {}, `Séance ${i + 1}${se.titre ? ' : ' + se.titre : ''}`),
+      h('p', { class: 'imp-sous' }, [s.titre, s.niveau && s.classes ? s.niveau + ' · ' + s.classes : s.niveau, dateCourte(se.date), se.duree ? dureeTxt(+se.duree) : ''].filter(Boolean).join(' — ')),
+      lignes([['Objectif', se.objectif], ['Compétences', se.competences]]),
+      se.deroulement.length ? h('table', { class: 'imp-tab imp-deroul' },
+        h('thead', {}, h('tr', {}, ['Phase', 'Durée', 'Modalité', 'Enseignant', 'Élèves', 'Matériel'].map(t => h('th', {}, t)))),
+        h('tbody', {}, se.deroulement.map(p => h('tr', {}, h('td', {}, h('b', {}, p.phase)), h('td', {}, p.duree + ' min'), h('td', {}, p.modalite), h('td', {}, p.enseignant), h('td', {}, p.eleves), h('td', {}, p.materiel))))) : null,
+      lignes([['Trace écrite', se.traceEcrite], ['Travail à la maison', se.devoirs], ['Différenciation', se.differenciation], ['Bilan', se.bilan]]));
+    if (seule) z.append(seanceHTML(seule, s.seances.indexOf(seule)));
+    else {
+      z.append(h('h1', {}, s.titre || 'Séquence'),
+        h('p', { class: 'imp-sous' }, [s.discipline, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' · '), s.classes, s.periode, s.debut && s.fin ? 'du ' + dateCourte(s.debut) + ' au ' + dateCourte(s.fin) : ''].filter(Boolean).join(' — ')),
+        lignes([['Problématique', s.problematique], ['Attendus de fin de cycle', s.attendus], ['Connaissances et compétences associées', s.connaissances], ['Objectifs', s.objectifs], ['Prérequis', s.prerequis],
+          ['Compétences travaillées', s.competences], ['Domaines du socle', s.domaines.map(d => (COLLEGE.domaines.find(x => x[0] === d) || [d, ''])).map(([c, t]) => t ? c + ' ' + t : c)], ['Parcours', s.parcours],
+          ['Tâche finale', s.tacheFinale], ['Évaluation diagnostique', s.evalDiag], ['Évaluation formative', s.evalForm], ['Évaluation sommative', s.evalSomm],
+          ['Différenciation', s.differenciation], ['Matériel et ressources', s.materiel], ['Notes', s.notes]]));
+      if (s.seances.length) z.append(h('h2', {}, 'Progression'), h('table', { class: 'imp-tab imp-deroul' },
+        h('thead', {}, h('tr', {}, ['', 'Séance', 'Date', 'Durée', 'Objectif'].map(t => h('th', {}, t)))),
+        h('tbody', {}, s.seances.map((se, i) => h('tr', {}, h('td', {}, 'S' + (i + 1)), h('td', {}, h('b', {}, se.titre)), h('td', {}, dateCourte(se.date)), h('td', {}, se.duree ? dureeTxt(+se.duree) : ''), h('td', {}, se.objectif))))));
+      s.seances.forEach((se, i) => z.append(seanceHTML(se, i)));
+    }
+    document.title = (seule ? 'Séance - ' : 'Séquence - ') + (s.titre || 'sans titre');
+    const fin = () => { document.title = 'Tableau de Classe'; };
+    window.addEventListener('afterprint', fin, { once: true });
+    setTimeout(() => window.print(), 50);
+  }
+};
+
 /* Mise à l'échelle de la scène */
 function ajusterScene() {
   const z = $('#sceneZone'); if (!z || $('#editeur').hidden) return;
@@ -1476,16 +1927,16 @@ document.addEventListener('keydown', e => {
    Sauvegarde cloud : export / import / fichier lié
    ========================================================= */
 const nomFichier = t => (t || 'mes-cours').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() + '-' + new Date().toISOString().slice(0, 10) + '.json';
-function fichierExport(cours, titre) {
-  const data = cours ? { ...paquet(), cours, bibliotheque: [] } : paquet();
+function fichierExport(cours, titre, sequences) {
+  const data = cours ? { ...paquet(), cours, bibliotheque: [], sequences: sequences || [] } : paquet();
   return new File([JSON.stringify(data)], nomFichier(titre || 'tableau-de-classe'), { type: 'application/json' });
 }
 function telecharger(f) {
   const u = URL.createObjectURL(f); const a = h('a', { href: u, download: f.name }); document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 4000); toast('Fichier « ' + f.name + ' » enregistré. Rangez-le dans votre cloud.');
 }
-async function exporter(cours, titre) {
-  const f = fichierExport(cours, titre);
+async function exporter(cours, titre, sequences) {
+  const f = fichierExport(cours, titre, sequences);
   if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer:coarse)').matches) {
     try { await navigator.share({ files: [f], title: f.name }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
@@ -1500,8 +1951,8 @@ $('#fichierImport').onchange = async e => {
   try { importer(JSON.parse(await f.text())); } catch { toast("Ce fichier n'est pas une sauvegarde de Tableau de Classe."); }
 };
 function importer(data) {
-  const { ajout, maj } = fusionner(data); modifie(null); rendreAccueil();
-  toast(`${ajout} cours ajouté(s), ${maj} mis à jour.`);
+  const { ajout, maj, seq } = fusionner(data); modifie(null); rendreAccueil();
+  toast(`${ajout} cours ajouté(s), ${maj} mis à jour` + (seq ? `, ${seq} séquence(s) récupérée(s).` : '.'));
 }
 
 /* Fichier lié (Chrome / Edge sur ordinateur) */
@@ -1557,11 +2008,35 @@ function exemple() {
   return { id: uid(), titre: 'Exemple : lundi matin', ecrans: [e1, e2], modifie: Date.now() };
 }
 
+function sequenceExemple() {
+  const s = nouvelleSequence();
+  Object.assign(s, {
+    titre: 'Exemple : Les nombres relatifs', discipline: 'Mathématiques', niveau: '5e', classes: '5e B', periode: 'Période 2',
+    problematique: 'Comment repérer et comparer des températures, des altitudes ou des dates avant notre ère ?',
+    attendus: 'Utiliser les nombres pour comparer, calculer et résoudre des problèmes.',
+    objectifs: 'Repérer un point sur une droite graduée ; comparer et ranger des nombres relatifs.',
+    prerequis: 'Droite graduée avec des nombres positifs ; comparaison des décimaux.',
+    competences: ['Chercher', 'Représenter', 'Communiquer'], domaines: ['D1.3', 'D4'],
+    tacheFinale: 'Construire une frise chronologique et un relevé de températures commentés.',
+    evalDiag: 'Questions flash sur la droite graduée.', evalForm: 'Ardoises en fin de séance.', evalSomm: 'Évaluation écrite de 30 min en séance 4.'
+  });
+  const s1 = nouvelleSeance();
+  Object.assign(s1, { titre: 'Découvrir les nombres négatifs', objectif: 'Comprendre le besoin des nombres négatifs à partir de situations réelles.', competences: ['Chercher'],
+    deroulement: COLLEGE.phasesType.map(([n, d, m]) => nouvellePhase(n, d, m)), traceEcrite: 'Un nombre relatif est un nombre positif ou négatif.\nIl s\'écrit avec un signe + ou − suivi de sa distance à zéro.' });
+  s1.deroulement[2].eleves = 'Placer des températures de plusieurs villes sur un thermomètre vierge.';
+  s1.deroulement[2].enseignant = 'Circuler, relancer avec la question : « Et s\'il fait plus froid que 0 °C ? »';
+  const s2 = nouvelleSeance();
+  Object.assign(s2, { titre: 'Repérage sur une droite graduée', objectif: 'Lire et placer l\'abscisse d\'un point sur une droite graduée.', competences: ['Représenter'] });
+  s.seances = [s1, s2];
+  return s;
+}
+
 (async function demarrer() {
   await Stock.ouvrir();
   const s = await Stock.lire('etat');
-  if (s && Array.isArray(s.cours)) S = { version: 1, bibliotheque: [], ...s };
-  else { S.cours.push(exemple()); await sauver(); }
+  const ancien = s && Array.isArray(s.cours);
+  if (ancien) S = { version: 1, bibliotheque: [], ...s }; else S.cours.push(exemple());
+  if (!ancien || !Array.isArray(S.sequences)) { S.sequences = [sequenceExemple()]; await sauver(); }
   if (peutLier) {
     const hdl = await Stock.lire('fichier').catch(() => null);
     if (hdl) { fichierLie = hdl; try { fichierActif = (await hdl.queryPermission({ mode: 'readwrite' })) === 'granted'; } catch { fichierActif = false; } }
