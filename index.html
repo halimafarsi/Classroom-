@@ -586,7 +586,7 @@ function modifie(c = courant.cours) {
   if (c === courant.cours) Direct.signaler();
   etat('Enregistrement…', true);
   clearTimeout(minuteSauve);
-  minuteSauve = setTimeout(sauver, 500);
+  minuteSauve = setTimeout(() => { minuteSauve = null; sauver(); }, 500);
 }
 async function sauver() {
   try {
@@ -603,6 +603,10 @@ async function sauver() {
     etat("Échec de l'enregistrement : espace plein ? Enregistrez une copie.", true);
   }
 }
+// Enregistre tout de suite si la page est masquée ou fermée pendant l'attente
+const sauverVite = () => { if (minuteSauve) { clearTimeout(minuteSauve); minuteSauve = null; sauver(); } };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sauverVite(); });
+window.addEventListener('pagehide', sauverVite);
 const paquet = () => ({ app: 'tableau-classe', version: 2, exporte: new Date().toISOString(), cours: S.cours, bibliotheque: S.bibliotheque, sequences: S.sequences });
 
 function fusionner(data) {
@@ -1534,7 +1538,26 @@ $('#btnRejoindre').onclick = async () => { const c = await demander('Code affich
    ========================================================= */
 const COLLEGE = {
   niveaux: ['6e', '5e', '4e', '3e'],
-  cycle: n => n === '6e' ? 'Cycle 3' : n ? 'Cycle 4' : '',
+  niveauxLycee: ['2de', '1re', 'Tle'],
+  lycee: n => ['2de', '1re', 'Tle'].includes(n),
+  cycle: n => ({ '6e': 'Cycle 3', '5e': 'Cycle 4', '4e': 'Cycle 4', '3e': 'Cycle 4', '2de': 'Seconde', '1re': 'Cycle terminal', 'Tle': 'Cycle terminal' })[n] || '',
+  voies: ['', 'Générale', 'Technologique', 'Professionnelle'],
+  disciplinesLycee: [
+    ['Tronc commun', ['Français (1re)', 'Philosophie (Tle)', 'Histoire-géographie', 'EMC', 'Anglais', 'Espagnol', 'Allemand', 'Italien', 'Langue vivante (autre)', 'Enseignement scientifique', 'Mathématiques', 'Physique-chimie', 'SVT', 'SES', 'SNT (2de)', 'EPS']],
+    ['Spécialités, voie générale', ['Mathématiques (spécialité)', 'Physique-chimie (spécialité)', 'SVT (spécialité)', 'SES (spécialité)', 'HGGSP', 'HLP', 'LLCER', 'NSI', "Sciences de l'ingénieur", 'Biologie-écologie', 'Arts (spécialité)', 'Éducation physique, pratiques et culture sportives', 'LLCA (latin, grec)']],
+    ['Options', ['Mathématiques complémentaires', 'Mathématiques expertes', 'DGEMC (droit et grands enjeux)', 'Latin', 'Grec', 'Arts (option)', 'Langue vivante C']],
+    ['Voie technologique', ['Management, sciences de gestion et numérique', 'Droit et économie', 'Innovation technologique, ingénierie et développement durable', 'Physique-chimie et mathématiques', 'Biochimie-biologie-biotechnologie', 'Sciences et techniques sanitaires et sociales', 'Enseignement technologique (autre)']],
+    ['Voie professionnelle', ['Enseignement professionnel', 'Co-intervention', "Chef-d'œuvre", 'Prévention santé environnement', 'Économie-droit, économie-gestion']],
+    ['', ['Autre']]
+  ],
+  examens: ['Épreuve écrite de spécialité', 'Grand oral', 'Épreuve anticipée de français (écrit)', 'Épreuve anticipée de français (oral)', 'Épreuve anticipée de mathématiques (1re)', 'Épreuve de philosophie', 'Contrôle continu', 'ECE (évaluation des capacités expérimentales)', 'Épreuve pratique (NSI, SI)', 'CCF (voie professionnelle)', "Chef-d'œuvre (voie professionnelle)"],
+  deroulementsTypes(lycee) {
+    const college = ['Heure de cours (55 min)', [['Entrée en classe, rituel', 5, 'Collectif'], ['Activité flash, rappel', 5, 'Individuel'], ['Découverte, recherche', 15, 'Binôme'], ['Mise en commun', 10, 'Collectif'], ['Institutionnalisation, trace écrite', 10, 'Collectif'], ['Entraînement', 7, 'Individuel'], ['Bilan, devoirs', 3, 'Collectif']]];
+    const cours = ['Cours (55 min)', [['Accueil, objectifs de la séance', 3, 'Collectif'], ['Questions flash, rappels', 7, 'Individuel'], ["Activité d'introduction", 10, 'Binôme'], ['Cours, notions', 15, 'Collectif'], ["Exercices d'application", 15, 'Individuel'], ['Bilan, travail à faire', 5, 'Collectif']]];
+    const tp = ['TP / TD (1 h 55)', [['Accueil, consignes, sécurité', 10, 'Collectif'], ['Problématique, hypothèses', 15, 'Groupes'], ['Élaboration du protocole', 15, 'Groupes'], ['Manipulation, mesures', 45, 'Groupes'], ['Exploitation des résultats', 20, 'Binôme'], ['Bilan, conclusion', 10, 'Collectif']]];
+    const go = ['Préparation Grand oral (55 min)', [['Rappel des attendus et de la grille', 5, 'Collectif'], ['Travail de la question', 15, 'Individuel'], ['Passages devant la classe (5 min + questions)', 25, 'Collectif'], ['Retours entre pairs, bilan', 10, 'Binôme']]];
+    return lycee ? [cours, tp, go] : [college];
+  },
   disciplines: ['Français', 'Mathématiques', 'Histoire-géographie', 'EMC', 'Anglais', 'Espagnol', 'Allemand', 'Italien', 'SVT', 'Physique-chimie', 'Technologie', 'Sciences et technologie (6e)', 'Arts plastiques', 'Éducation musicale', 'EPS', 'Latin', 'Grec', 'Autre'],
   periodes: ['', 'Période 1', 'Période 2', 'Période 3', 'Période 4', 'Période 5', 'Trimestre 1', 'Trimestre 2', 'Trimestre 3', 'Semestre 1', 'Semestre 2'],
   domaines: [
@@ -1560,13 +1583,30 @@ const COLLEGE = {
       'Arts plastiques': ['Expérimenter, produire, créer', 'Mettre en œuvre un projet', "S'exprimer, analyser sa pratique", 'Se repérer dans les domaines liés aux arts'],
       'Éducation musicale': ['Réaliser des projets musicaux', 'Écouter, comparer, construire une culture musicale', 'Explorer, imaginer, créer et produire', 'Échanger, partager, argumenter']
     })[d] || [];
+  },
+  competencesLycee(d = '') {
+    const L = [
+      [/^Math/, ['Chercher', 'Modéliser', 'Représenter', 'Raisonner', 'Calculer', 'Communiquer']],
+      [/Physique-chimie|ingénieur|Innovation technologique|Biochimie/, ["S'approprier", 'Analyser, raisonner', 'Réaliser', 'Valider', 'Communiquer']],
+      [/SVT|Enseignement scientifique|Biologie/, ['Pratiquer des démarches scientifiques', 'Concevoir, créer, réaliser', 'Utiliser des outils et mobiliser des méthodes', 'Pratiquer des langages', 'Utiliser des outils numériques', 'Adopter un comportement éthique et responsable']],
+      [/Histoire-géographie|HGGSP/, ['Maîtriser des repères chronologiques et spatiaux', "S'approprier un questionnement historique et géographique", 'Construire une argumentation', 'Utiliser une approche critique des documents', 'Utiliser le numérique', 'Travailler de manière autonome']],
+      [/^SES/, ['Mobiliser des connaissances', 'Analyser et exploiter un document', 'Mobiliser des outils (calculs, graphiques)', 'Construire une argumentation', 'Rédiger une dissertation']],
+      [/Philosophie|HLP/, ['Problématiser', 'Conceptualiser', 'Argumenter', 'Expliquer un texte', 'Rédiger une dissertation']],
+      [/Français/, ['Lire et interpréter les œuvres', 'Explication de texte', 'Commentaire', 'Dissertation', 'Contraction de texte et essai', "Oral de l'EAF : lecture et entretien", 'Étude de la langue']],
+      [/Anglais|Espagnol|Allemand|Italien|Langue vivante|LLCER/, ["Compréhension de l'oral", "Compréhension de l'écrit", 'Expression orale en continu', 'Interaction orale', 'Expression écrite', 'Médiation']],
+      [/NSI|SNT/, ['Analyser et modéliser un problème', 'Décomposer un problème', 'Concevoir des solutions algorithmiques', 'Traduire un algorithme en programme', 'Mobiliser les concepts et technologies', "Développer des capacités d'abstraction"]],
+      [/EPS|Éducation physique/, ['CA1 : Réaliser une performance motrice maximale mesurable', 'CA2 : Adapter son déplacement à des environnements variés', 'CA3 : Réaliser une prestation corporelle à visée artistique ou acrobatique', 'CA4 : Conduire un affrontement interindividuel ou collectif', 'CA5 : Réaliser et orienter son activité physique']],
+      [/EMC/, ['Respecter autrui', 'Acquérir et partager les valeurs de la République', 'Construire une culture civique']],
+      [/gestion|Droit|DGEMC/, ['Analyser une situation', 'Mobiliser des notions', 'Exploiter des documents', 'Argumenter', 'Utiliser des outils numériques']]
+    ];
+    return (L.find(([re]) => re.test(d)) || [0, []])[1];
   }
 };
 const COULEURS_PHASES = ['#1f8a70', '#2c6fbb', '#e08a1e', '#8a4fbf', '#c8453a', '#3a9ca6', '#b0882a', '#5b6873'];
 
 function nouvelleSequence() {
   return {
-    id: uid(), titre: '', discipline: 'Mathématiques', niveau: '5e', classes: '', periode: '', debut: '', fin: '',
+    id: uid(), titre: '', discipline: 'Mathématiques', niveau: '5e', voie: '', serie: '', examens: [], classes: '', periode: '', debut: '', fin: '',
     problematique: '', attendus: '', connaissances: '', objectifs: '', prerequis: '',
     competences: [], domaines: [], parcours: [], tacheFinale: '', evalDiag: '', evalForm: '', evalSomm: '',
     differenciation: '', materiel: '', notes: '', seances: [], modifie: Date.now()
@@ -1674,7 +1714,8 @@ const Seq = {
     const s = this.courante;
     const majTitre = () => { $('#seqBarreTitre').textContent = s.titre || 'Séquence sans titre'; };
     let zoneComp;
-    const dessinerComp = () => { zoneComp.innerHTML = ''; zoneComp.append(puces(s, 'competences', COLLEGE.competences(s.discipline), { label: 'Compétences travaillées (' + (s.discipline || 'discipline') + ')', libre: 'Ajouter une compétence ou un attendu', vide: 'Ajoutez vos compétences.' })); };
+    const ly = COLLEGE.lycee(s.niveau);
+    const dessinerComp = () => { zoneComp.innerHTML = ''; zoneComp.append(puces(s, 'competences', ly ? COLLEGE.competencesLycee(s.discipline) : COLLEGE.competences(s.discipline), { label: 'Compétences travaillées (' + (s.discipline || 'discipline') + ')', libre: 'Ajouter une compétence ou un attendu', vide: 'Ajoutez vos compétences.' })); };
     zoneComp = h('div', { class: 'champ large' }); dessinerComp();
     const cyc = h('span', { class: 'pastille-cycle' }, COLLEGE.cycle(s.niveau));
     const page = h('div', { class: 'seq-page' },
@@ -1684,22 +1725,40 @@ const Seq = {
       h('div', { class: 'wrap seq-corps' },
         this.bloc('Identification', null,
           champ(s, 'titre', 'Titre de la séquence', { large: true, placeholder: 'Ex. : Les nombres relatifs', apres: majTitre }),
-          champ(s, 'discipline', 'Discipline', { type: 'select', options: COLLEGE.disciplines, apres: dessinerComp }),
           h('div', { class: 'champ' }, h('label', { for: 'c-niveau-' + s.id }, 'Niveau'),
-            h('div', { style: 'display:flex;gap:8px;align-items:center' }, (() => { const c = champ(s, 'niveau', '', { type: 'select', options: COLLEGE.niveaux, apres: v => { cyc.textContent = COLLEGE.cycle(v); } }).querySelector('select'); c.style.flex = '1'; return c; })(), cyc)),
-          champ(s, 'classes', 'Classe(s)', { placeholder: 'Ex. : 5e B, 5e D' }),
+            h('div', { style: 'display:flex;gap:8px;align-items:center' }, (() => {
+              const sel = h('select', { id: 'c-niveau-' + s.id, style: 'flex:1' },
+                h('optgroup', { label: 'Collège' }, COLLEGE.niveaux.map(n => h('option', { value: n }, n))),
+                h('optgroup', { label: 'Lycée' }, [['2de', 'Seconde'], ['1re', 'Première'], ['Tle', 'Terminale']].map(([v, t]) => h('option', { value: v }, t))));
+              sel.value = s.niveau;
+              sel.onchange = () => {
+                const avant = COLLEGE.lycee(s.niveau); s.niveau = sel.value; this.modif(); cyc.textContent = COLLEGE.cycle(s.niveau);
+                if (avant !== COLLEGE.lycee(s.niveau)) { const y = window.scrollY; this.rendre(); window.scrollTo(0, y); toast(COLLEGE.lycee(s.niveau) ? 'Fiche adaptée au lycée : disciplines, compétences et épreuves du bac.' : 'Fiche adaptée au collège : disciplines, compétences et socle commun.'); }
+              };
+              return sel;
+            })(), cyc)),
+          (() => {
+            const groupes = ly ? COLLEGE.disciplinesLycee : [['', COLLEGE.disciplines]];
+            const sel = h('select', { id: 'c-discipline-' + s.id }, groupes.map(([g, l]) => g ? h('optgroup', { label: g }, l.map(x => h('option', { value: x }, x))) : l.map(x => h('option', { value: x }, x))));
+            if (s.discipline && !groupes.some(([, l]) => l.includes(s.discipline))) sel.prepend(h('option', { value: s.discipline }, s.discipline));
+            sel.value = s.discipline; sel.onchange = () => { s.discipline = sel.value; this.modif(); dessinerComp(); };
+            return h('div', { class: 'champ' }, h('label', { for: sel.id }, ly ? 'Discipline ou spécialité' : 'Discipline'), sel);
+          })(),
+          ly ? champ(s, 'voie', 'Voie', { type: 'select', options: COLLEGE.voies }) : null,
+          ly ? champ(s, 'serie', 'Série ou spécialités de la classe', { placeholder: 'Ex. : STMG, spé maths-PC…' }) : null,
+          champ(s, 'classes', 'Classe(s)', { placeholder: ly ? 'Ex. : Tle 3, 1re STMG 2' : 'Ex. : 5e B, 5e D' }),
           champ(s, 'periode', 'Période', { type: 'select', options: COLLEGE.periodes }),
           champ(s, 'debut', 'Début', { type: 'date' }),
           champ(s, 'fin', 'Fin', { type: 'date' })),
         this.bloc('Intentions', 'Ce que les élèves vont apprendre et pourquoi.',
           champ(s, 'problematique', 'Problématique ou question de départ', { type: 'textarea', large: true, rows: 2 }),
-          champ(s, 'attendus', 'Attendus de fin de cycle', { type: 'textarea', large: true, placeholder: 'Repris du programme du cycle' }),
+          champ(s, 'attendus', ly ? 'Programme : notions et capacités exigibles' : 'Attendus de fin de cycle', { type: 'textarea', large: true, placeholder: ly ? 'Thème, chapitre et capacités exigibles du programme' : 'Repris du programme du cycle' }),
           champ(s, 'connaissances', 'Connaissances et compétences associées', { type: 'textarea', large: true }),
           champ(s, 'objectifs', 'Objectifs de la séquence', { type: 'textarea', large: true, placeholder: 'À la fin de la séquence, les élèves seront capables de…' }),
           champ(s, 'prerequis', 'Prérequis', { type: 'textarea', large: true, rows: 2 })),
-        this.bloc('Compétences et socle commun', 'Touchez une étiquette pour la sélectionner.',
+        this.bloc(ly ? 'Compétences et examens' : 'Compétences et socle commun', 'Touchez une étiquette pour la sélectionner.',
           zoneComp,
-          puces(s, 'domaines', COLLEGE.domaines, { label: 'Domaines du socle commun' }),
+          ly ? puces(s, 'examens', COLLEGE.examens, { label: 'Épreuves du baccalauréat préparées', libre: 'Ajouter une épreuve' }) : puces(s, 'domaines', COLLEGE.domaines, { label: 'Domaines du socle commun' }),
           puces(s, 'parcours', COLLEGE.parcours, { label: 'Parcours éducatifs' })),
         this.bloc('Tâche finale et évaluation', null,
           champ(s, 'tacheFinale', 'Tâche finale ou projet', { type: 'textarea', large: true }),
@@ -1806,10 +1865,10 @@ const Seq = {
           frise, phases,
           h('div', { class: 'rangee-g' },
             h('button', { class: 'btn primary', onclick: () => { se.deroulement.push(nouvellePhase()); this.modif(); dessinerPhases(); majFrise(); } }, '+ Ajouter une phase'),
-            h('button', { class: 'btn', onclick: async () => {
-              if (se.deroulement.length && !(await confirmer('Remplacer le déroulement ?', 'Les phases actuelles seront remplacées par le déroulement type (55 min).', 'Remplacer'))) return;
-              se.deroulement = COLLEGE.phasesType.map(([n, d, m]) => nouvellePhase(n, d, m)); se.duree = se.duree || 55; this.modif(); dessinerPhases(); majFrise();
-            } }, '⚡ Déroulement type (55 min)'))),
+            ...COLLEGE.deroulementsTypes(COLLEGE.lycee(s.niveau)).map(([nom, ph]) => h('button', { class: 'btn', onclick: async () => {
+              if (se.deroulement.length && !(await confirmer('Remplacer le déroulement ?', 'Les phases actuelles seront remplacées par : ' + nom + '.', 'Remplacer'))) return;
+              se.deroulement = ph.map(([n, d, m]) => nouvellePhase(n, d, m)); se.duree = ph.reduce((a, x) => a + x[1], 0); this.modif(); this.rendre();
+            } }, '⚡ ' + nom)))),
         this.bloc('Après la séance', null,
           champ(se, 'traceEcrite', 'Trace écrite', { type: 'textarea', large: true, rows: 4, placeholder: 'Ce que les élèves notent dans le cahier' }),
           champ(se, 'devoirs', 'Travail à la maison', { type: 'textarea', rows: 2 }),
@@ -1859,9 +1918,9 @@ const Seq = {
     if (seule) z.append(seanceHTML(seule, s.seances.indexOf(seule)));
     else {
       z.append(h('h1', {}, s.titre || 'Séquence'),
-        h('p', { class: 'imp-sous' }, [s.discipline, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' · '), s.classes, s.periode, s.debut && s.fin ? 'du ' + dateCourte(s.debut) + ' au ' + dateCourte(s.fin) : ''].filter(Boolean).join(' — ')),
-        lignes([['Problématique', s.problematique], ['Attendus de fin de cycle', s.attendus], ['Connaissances et compétences associées', s.connaissances], ['Objectifs', s.objectifs], ['Prérequis', s.prerequis],
-          ['Compétences travaillées', s.competences], ['Domaines du socle', s.domaines.map(d => (COLLEGE.domaines.find(x => x[0] === d) || [d, ''])).map(([c, t]) => t ? c + ' ' + t : c)], ['Parcours', s.parcours],
+        h('p', { class: 'imp-sous' }, [s.discipline, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' · '), COLLEGE.lycee(s.niveau) ? [s.voie && 'voie ' + s.voie.toLowerCase(), s.serie].filter(Boolean).join(', ') : '', s.classes, s.periode, s.debut && s.fin ? 'du ' + dateCourte(s.debut) + ' au ' + dateCourte(s.fin) : ''].filter(Boolean).join(' — ')),
+        lignes([['Problématique', s.problematique], [COLLEGE.lycee(s.niveau) ? 'Programme' : 'Attendus de fin de cycle', s.attendus], ['Connaissances et compétences associées', s.connaissances], ['Objectifs', s.objectifs], ['Prérequis', s.prerequis],
+          ['Compétences travaillées', s.competences], ['Épreuves préparées', COLLEGE.lycee(s.niveau) ? s.examens : []], ['Domaines du socle', COLLEGE.lycee(s.niveau) ? [] : s.domaines.map(d => (COLLEGE.domaines.find(x => x[0] === d) || [d, ''])).map(([c, t]) => t ? c + ' ' + t : c)], ['Parcours', s.parcours],
           ['Tâche finale', s.tacheFinale], ['Évaluation diagnostique', s.evalDiag], ['Évaluation formative', s.evalForm], ['Évaluation sommative', s.evalSomm],
           ['Différenciation', s.differenciation], ['Matériel et ressources', s.materiel], ['Notes', s.notes]]));
       if (s.seances.length) z.append(h('h2', {}, 'Progression'), h('table', { class: 'imp-tab imp-deroul' },
