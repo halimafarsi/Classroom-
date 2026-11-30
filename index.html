@@ -114,8 +114,10 @@ body.presente .scene-zone{padding:0}
 body.presente #scene{border-radius:0}
 body.presente .w-head .w-act{display:none}
 body.presente .w-resize{display:none}
-body.presente .t-barre{display:none}
-.flottant{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:none;gap:6px;z-index:9000;opacity:.35;transition:opacity .2s}
+body.presente .t-barre,body.presente .i-barre{display:none}
+.flottant{position:fixed;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px);display:none;align-items:center;gap:6px;z-index:9000;opacity:.6;transition:opacity .2s;background:var(--ink);border-radius:14px;padding:5px}
+.flottant .btn{min-width:46px;min-height:42px;justify-content:center;font-size:1.05rem}
+.pres-info{color:var(--on-ink);font-weight:700;font-size:.9rem;padding:0 6px;white-space:nowrap;max-width:40vw;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .flottant:hover,.flottant:focus-within{opacity:1}
 body.presente .flottant{display:flex}
 .flottant .btn{background:var(--ink);color:var(--on-ink);border-color:transparent}
@@ -445,8 +447,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <div class="scene-zone" id="sceneZone"><div id="scene"></div><div class="tourner">↻ Tournez l'appareil pour un plus grand tableau</div></div>
   <div class="dock" id="dock"></div>
   <div class="flottant">
-    <button class="btn" id="btnPrec" title="Écran précédent">◀</button>
-    <button class="btn" id="btnSuiv" title="Écran suivant">▶</button>
+    <button class="btn" id="btnPrec" title="Écran précédent" aria-label="Écran précédent">◀</button>
+    <span class="pres-info" id="presInfo"></span>
+    <button class="btn" id="btnSuiv" title="Écran suivant" aria-label="Écran suivant">▶</button>
     <button class="btn" id="btnQuitter">✕ Quitter</button>
   </div>
 </div>
@@ -858,7 +861,7 @@ const T = {
           return;
         }
         b.append(h('div', { class: 'w-img', style: `background-image:url("${d.src}");background-size:${d.ajust}` }),
-          h('div', { class: 'mini-barre' },
+          h('div', { class: 'mini-barre i-barre' },
             h('button', { class: 'btn small', onclick: () => { d.ajust = d.ajust === 'contain' ? 'cover' : 'contain'; modifie(); dessiner(); } }, d.ajust === 'contain' ? 'Remplir' : 'Ajuster'),
             h('button', { class: 'btn small', onclick: async () => { const s = await choisirImage(); if (s) { d.src = s; modifie(); dessiner(); } } }, 'Changer')));
       };
@@ -1179,6 +1182,7 @@ function placer(el, w) { el.style.left = w.x + '%'; el.style.top = w.y + '%'; el
 function auPremierPlan(el, w) { const m = Math.max(0, ...ecran().widgets.map(x => x.z || 0)); if (w.z !== m) { w.z = m + 1; el.style.zIndex = w.z; } }
 
 function rendreScene() {
+  const info = $('#presInfo'); if (info) info.textContent = `${courant.idx + 1} / ${courant.cours.ecrans.length} · ${ecran().nom}`;
   nettoyer(); scene.innerHTML = '';
   appliquerFond(scene, ecran().fond);
   ecran().widgets.forEach(w => scene.append(rendreWidget(w)));
