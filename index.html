@@ -209,6 +209,9 @@ body.presente .flottant{display:flex}
 .db-jauge i{position:absolute;inset:0 auto 0 0;width:0;background:var(--ok);transition:width .1s}
 .db-jauge u{position:absolute;top:0;bottom:0;width:3px;background:var(--text)}
 .db-graphe{flex:1;min-height:30px;width:100%;display:block;background:var(--surface-2);border-radius:8px}
+.db-source{font-size:clamp(.7rem,3.6cqmin,1rem);font-weight:700;color:var(--chalk);text-align:center;min-height:1.2em}
+.tele-couleur{width:46px;height:46px;border-radius:50%;border:3px solid var(--surface);box-shadow:0 0 0 1px var(--line);padding:0}
+.tele-couleur.on{box-shadow:0 0 0 3px var(--text)}
 .db-stats{font-size:clamp(.7rem,3.6cqmin,.95rem);color:var(--text-dim);text-align:center;font-variant-numeric:tabular-nums}
 
 /* ---------- Télécommande (téléphone) ---------- */
@@ -946,13 +949,14 @@ const T = {
     rendu(b, w, el) {
       const d = w.data;
       if (d.calib == null) { d.calib = 100; d.seuil = 70; } // anciens « Niveau sonore »
-      let flux = null, ctx = null, raf = 0, lisse = 0, pic = 0, energie = 0, nb = 0, dessus = 0, debutDessus = 0, dernierBip = 0, tPrec = 0, tHist = 0;
+      let flux = null, ctx = null, raf = 0, lisse = 0, pic = 0, energie = 0, nb = 0, dessus = 0, debutDessus = 0, dernierBip = 0, tPrec = 0, tHist = 0, tDist = 0;
       const hist = []; const MIN = 30, MAX = 100, N = 300; // 30 s d'historique (1 point / 100 ms)
       const visage = h('div', { class: 'db-visage' }, '🎤');
       const val = h('span', { class: 'gros db-val' }, '––');
       const jauge = h('div', { class: 'db-jauge' }, h('i'), h('u'));
       const cv = h('canvas', { class: 'db-graphe' }); const g = cv.getContext('2d');
       const stats = h('div', { class: 'db-stats' });
+      const source = h('div', { class: 'db-source' });
       const seuilTxt = h('b', {});
       const pct = v => clamp((v - MIN) / (MAX - MIN), 0, 1) * 100;
       const couleur = v => v > d.seuil ? 'var(--danger)' : v > d.seuil - 8 ? 'var(--warn)' : 'var(--ok)';
@@ -984,6 +988,10 @@ const T = {
         an.getFloatTimeDomainData(buf); let s = 0; for (const x of buf) s += x * x;
         const db = clamp(20 * Math.log10(Math.sqrt(s / buf.length) + 1e-9) + d.calib, 20, 120);
         lisse = lisse ? lisse + (db - lisse) * Math.min(1, dt / 250) : db; // pondération « rapide » (~250 ms)
+        afficher(now, dt);
+        raf = requestAnimationFrame(() => boucle(an, buf));
+      };
+      const afficher = (now, dt) => {
         val.textContent = Math.round(lisse); val.style.color = couleur(lisse);
         const i = jauge.querySelector('i'); i.style.width = pct(lisse) + '%'; i.style.background = couleur(lisse);
         visage.textContent = lisse > d.seuil ? '🙉' : lisse > d.seuil - 8 ? '😐' : '🙂';
@@ -993,20 +1001,28 @@ const T = {
           if (d.alerte && now - debutDessus > 2000 && now - dernierBip > 6000) { dernierBip = now; sonnerie(); el.classList.remove('alerte'); void el.offsetWidth; el.classList.add('alerte'); }
         } else debutDessus = 0;
         if (now - tHist >= 100) { tHist = now; hist.push(lisse); if (hist.length > N) hist.shift(); dessiner(); majStats(); }
-        raf = requestAnimationFrame(() => boucle(an, buf));
       };
+      const vider = () => { val.textContent = '––'; val.style.color = ''; visage.textContent = '🎤'; lisse = 0; jauge.querySelector('i').style.width = '0'; };
+      // Mesures envoyées par le micro d'un téléphone (télécommande)
+      el._distant = v => {
+        if (flux) return; // le micro de cet appareil est prioritaire
+        if (v == null) { tDist = 0; vider(); source.textContent = '📱 Micro du téléphone arrêté'; return; }
+        const now = performance.now(), dt = tDist ? Math.min(now - tDist, 1000) : 0; tDist = now;
+        lisse = v; afficher(now, dt); source.textContent = '📱 Mesure par le micro du téléphone';
+      };
+      const veille = setInterval(() => { if (tDist && performance.now() - tDist > 4000) { tDist = 0; vider(); source.textContent = '📱 Plus de mesure du téléphone'; } }, 1000);
       bouton.onclick = async () => {
         if (flux) { arreter(); return; }
         try {
           flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
           ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') await ctx.resume();
           const an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(flux).connect(an);
-          tPrec = 0; boucle(an, new Float32Array(an.fftSize)); bouton.textContent = '⏹ Arrêter';
+          tPrec = 0; source.textContent = ''; boucle(an, new Float32Array(an.fftSize)); bouton.textContent = '⏹ Arrêter';
         } catch (e) { flux = null; toast("Micro indisponible : autorisez l'accès au micro (et ouvrez le site en https sur téléphone)."); }
       };
       const arreter = () => {
         cancelAnimationFrame(raf); flux && flux.getTracks().forEach(t => t.stop()); ctx && ctx.close().catch(() => { });
-        flux = ctx = null; bouton.textContent = '🎤 Activer le micro'; val.textContent = '––'; val.style.color = ''; visage.textContent = '🎤'; lisse = 0;
+        flux = ctx = null; bouton.textContent = '🎤 Activer le micro'; vider();
       };
       const calibrer = async () => {
         if (!flux) { toast("Activez d'abord le micro."); return; }
@@ -1016,6 +1032,7 @@ const T = {
       };
       b.append(
         h('div', { class: 'db-haut' }, visage, h('div', {}, val, h('span', { class: 'db-unite' }, 'dB'))),
+        source,
         h('div', { class: 'db-zone' }, jauge, cv, stats),
         h('div', { class: 'pied' }, bouton,
           h('button', { class: 'btn', 'aria-label': 'Baisser le seuil', onclick: () => reglerSeuil(-5) }, '−'), seuilTxt,
@@ -1026,7 +1043,7 @@ const T = {
       majSeuil(); majAlerte(); majStats();
       el._maj = () => { majSeuil(); majAlerte(); dessiner(); };
       const ro = new ResizeObserver(dessiner); ro.observe(cv);
-      return () => { arreter(); ro.disconnect(); };
+      return () => { arreter(); ro.disconnect(); clearInterval(veille); };
     }
   }
 };
@@ -1255,6 +1272,7 @@ const Direct = {
     if (this.role === 'hote' && msg.t !== 'demande') this.envoyer(msg, conn); // relais vers les autres appareils
     if (msg.t === 'demande') { if (courant.cours) conn.send(this.complet()); return; }
     if (msg.t === 'fin') { toast('Le tableau a arrêté le direct.'); this.arreter(false); return; }
+    if (msg.t === 'db') { const el = scene.querySelector(`.w[data-id="${msg.id}"]`); if (el && el._distant) el._distant(msg.v); return; }
     this.applique = true;
     try {
       if (msg.t === 'cours') this.appliquerCours(msg.cours, msg.idx);
@@ -1359,11 +1377,12 @@ const Direct = {
     this.peer.on('error', e => this.erreur(e));
   },
   arreter(prevenir) {
+    Tele.arreterMicro(true);
     if (prevenir && this.role === 'hote') this.envoyer({ t: 'fin' });
     const p = this.peer; this.peer = null; this.role = null;
     this.conns.forEach(c => { try { c.close(); } catch { } }); this.conns = [];
     setTimeout(() => { try { p && p.destroy(); } catch { } }, 300);
-    Tele.fermer(); this.maj();
+    Tele.arreterMicro(false); Tele.fermer(); this.maj();
   },
 
   /* --- interface --- */
@@ -1415,6 +1434,40 @@ const Tele = {
     clearInterval(this.t); this.t = setInterval(() => this.ticks.forEach(f => f()), 250);
   },
   fermer() { if (this.el) this.el.hidden = true; clearInterval(this.t); },
+  micro: null, microUI: null,
+  widget(id) { for (const e of courant.cours ? courant.cours.ecrans : []) { const w = e.widgets.find(x => x.id === id); if (w) return w; } return null; },
+  async activerMicro(w) {
+    if (this.micro) this.arreterMicro(true);
+    try {
+      const flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      const ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') await ctx.resume();
+      const an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(flux).connect(an);
+      const m = this.micro = { flux, ctx, an, buf: new Float32Array(2048), wid: w.id, lisse: 0, tPrec: 0, tEnvoi: 0, verrou: null };
+      try { m.verrou = await navigator.wakeLock?.request('screen'); } catch { }
+      m.t = setInterval(() => {
+        const ww = this.widget(m.wid); if (!ww) { this.arreterMicro(true); return; }
+        const now = performance.now(), dt = m.tPrec ? now - m.tPrec : 0; m.tPrec = now;
+        m.an.getFloatTimeDomainData(m.buf); let s = 0; for (const x of m.buf) s += x * x;
+        const db = clamp(20 * Math.log10(Math.sqrt(s / m.buf.length) + 1e-9) + (ww.data.calib ?? 100), 20, 120);
+        m.lisse = m.lisse ? m.lisse + (db - m.lisse) * Math.min(1, dt / 250) : db;
+        if (now - m.tEnvoi >= 150) { m.tEnvoi = now; Direct.envoyer({ t: 'db', id: m.wid, v: Math.round(m.lisse * 10) / 10 }); }
+        const u = this.microUI;
+        if (u && u.val.isConnected) {
+          const coul = m.lisse > ww.data.seuil ? 'var(--danger)' : m.lisse > ww.data.seuil - 8 ? 'var(--warn)' : 'var(--ok)';
+          u.val.textContent = Math.round(m.lisse) + ' dB'; u.val.style.color = coul;
+          const i = u.jauge.querySelector('i'); i.style.width = clamp((m.lisse - 30) / 70, 0, 1) * 100 + '%'; i.style.background = coul;
+        }
+      }, 100);
+      this.rendre();
+    } catch (e) { toast("Micro du téléphone indisponible : autorisez l'accès au micro dans le navigateur."); }
+  },
+  arreterMicro(prevenir) {
+    const m = this.micro; if (!m) return; this.micro = null;
+    clearInterval(m.t); m.flux.getTracks().forEach(t => t.stop()); m.ctx.close().catch(() => { });
+    try { m.verrou && m.verrou.release(); } catch { }
+    if (prevenir) Direct.envoyer({ t: 'db', id: m.wid, v: null });
+    if (this.ouvert()) this.rendre();
+  },
   maj() {
     if (!this.ouvert()) return;
     const a = document.activeElement; if (a && this.el.contains(a) && a.matches('textarea,input[type=text]')) return;
@@ -1517,15 +1570,32 @@ const Tele = {
         const tmp = h('div', { html: nettoyerHTML(d.html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n') });
         const ta = h('textarea', { 'aria-label': 'Texte affiché au tableau' }); ta.value = tmp.textContent.replace(/\n+$/, '');
         ta.oninput = () => { d.html = esc(ta.value).replace(/\n/g, '<br>'); modifie(); this.rafraichirScene(w); };
-        corps = [ta, h('span', { class: 'aide' }, 'Ce que vous écrivez apparaît au tableau. Le gras et les couleurs sont retirés si vous modifiez le texte ici.')];
+        ta.style.color = d.couleur ? COULEURS_TXT[d.couleur] : '';
+        const noms = ['Noir', 'Rouge', 'Vert', 'Bleu', 'Violet', 'Orange'];
+        corps = [ta,
+          h('div', { class: 'tele-rang', role: 'group', 'aria-label': 'Couleur du texte' }, COULEURS_TXT.map((c, i) => h('button', { class: 'tele-couleur' + ((d.couleur || 0) === i ? ' on' : ''), style: `background:${i ? c : 'var(--text)'}`, 'aria-label': 'Texte ' + noms[i].toLowerCase(), title: noms[i], onclick: A(d => { d.couleur = i; }) }))),
+          h('span', { class: 'aide' }, 'Ce que vous écrivez et la couleur choisie apparaissent au tableau. Le gras est retiré si vous modifiez le texte ici.')];
         break;
       }
-      case 'sonometre':
-        corps = [h('div', { class: 'aide', style: 'text-align:center' }, 'La mesure se fait avec le micro de l\'appareil du tableau.'),
+      case 'sonometre': {
+        const actif = !!(this.micro && this.micro.wid === w.id);
+        const val = h('div', { class: 'tele-gros' }, actif ? Math.round(this.micro.lisse) + ' dB' : '–– dB');
+        const jauge = h('div', { class: 'db-jauge' }, h('i'), h('u', { style: `left:${clamp((d.seuil - 30) / 70, 0, 1) * 100}%` }));
+        if (actif) this.microUI = { val, jauge };
+        corps = [val, jauge,
+          h('div', { class: 'aide', style: 'text-align:center' }, actif ? 'Le micro de ce téléphone mesure le bruit de la classe ; la valeur s\'affiche en direct au tableau. Gardez la télécommande ouverte, écran allumé.' : 'Posez le téléphone dans la classe et activez son micro : la mesure s\'affiche en direct au tableau.'),
+          rang(h('button', { class: 'btn grand ' + (actif ? 'danger' : 'primary'), onclick: () => actif ? this.arreterMicro(true) : this.activerMicro(w) }, actif ? '⏹ Arrêter le micro du téléphone' : '🎤 Activer le micro du téléphone')),
           rang(B('−', d => { d.seuil = clamp(d.seuil - 5, 40, 100); }, '', { 'aria-label': 'Baisser le seuil' }), h('b', {}, 'Seuil ' + d.seuil + ' dB'),
             B('+', d => { d.seuil = clamp(d.seuil + 5, 40, 100); }, '', { 'aria-label': 'Monter le seuil' }),
-            B(d.alerte ? '🔔 Alerte activée' : '🔕 Alerte coupée', d => { d.alerte = !d.alerte; }))];
+            B(d.alerte ? '🔔 Alerte activée' : '🔕 Alerte coupée', d => { d.alerte = !d.alerte; }),
+            actif ? h('button', { class: 'btn', title: 'Calibrer avec un sonomètre de référence', onclick: async () => {
+              const lu = Math.round(this.micro.lisse);
+              const v = await demander(`Le téléphone mesure ${lu} dB. Quelle valeur indique votre sonomètre de référence ?`, String(lu));
+              const n = parseFloat(String(v).replace(',', '.')); if (!v || isNaN(n)) return;
+              this.agir(w, d => { d.calib = (d.calib ?? 100) + n - lu; }); toast('Calibrage enregistré.');
+            } }, '⚙ Calibrer') : null)];
         break;
+      }
       default: return null;
     }
     return h('section', { class: 'tele-carte' }, h('h3', {}, t.ico + ' ' + t.nom), corps);
