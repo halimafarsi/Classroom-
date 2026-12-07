@@ -1826,6 +1826,7 @@ const Seq = {
     const cyc = h('span', { class: 'pastille-cycle' }, COLLEGE.cycle(s.niveau));
     const page = h('div', { class: 'seq-page' },
       this.barre(() => this.fermer(), s.titre || 'Séquence sans titre', 'Fiche de séquence', [
+        h('button', { class: 'btn', title: 'Rechercher et remplacer', 'aria-label': 'Rechercher et remplacer', onclick: () => ouvrirRemplacer(cibleSequence(s)) }, '🔍'),
         h('button', { class: 'btn', onclick: () => this.imprimer(s) }, '🖨 Imprimer'),
         h('button', { class: 'btn', onclick: () => this.exporter(s) }, '⬇ Exporter')]),
       h('div', { class: 'wrap seq-corps' },
@@ -1954,6 +1955,7 @@ const Seq = {
     const fait = h('input', { type: 'checkbox', id: 'c-fait-' + se.id }); fait.checked = !!se.fait; fait.onchange = () => { se.fait = fait.checked; this.modif(); };
     return h('div', { class: 'seq-page' },
       this.barre(() => { this.seance = null; this.rendre(); }, 'Séance ' + (i + 1) + (se.titre ? ' : ' + se.titre : ''), s.titre || 'Séquence sans titre', [
+        h('button', { class: 'btn', title: 'Rechercher et remplacer', 'aria-label': 'Rechercher et remplacer', onclick: () => ouvrirRemplacer(cibleSequence(s, se)) }, '🔍'),
         h('button', { class: 'btn', onclick: () => this.imprimer(s, se) }, '🖨 Imprimer'),
         h('button', { class: 'btn', disabled: i === 0, 'aria-label': 'Séance précédente', onclick: () => this.ouvrirSeance(s.seances[i - 1]) }, '◀'),
         h('button', { class: 'btn', disabled: i === s.seances.length - 1, 'aria-label': 'Séance suivante', onclick: () => this.ouvrirSeance(s.seances[i + 1]) }, '▶')]),
@@ -2105,59 +2107,84 @@ function parcourirTextes(c, ecrans, f) {
     }
   }
 }
-function rechercherRemplacer(cherche, remplace, o) {
-  const c = courant.cours; if (!c || !cherche) return 0;
-  const re = new RegExp(cherche.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), o.casse ? 'g' : 'gi');
-  let n = 0;
-  const f = t => typeof t === 'string' ? t.replace(re, m => { n++; return remplace === null ? m : remplace; }) : t;
-  const ecrans = o.ecranSeul ? [ecran()] : c.ecrans;
-  if (remplace === null) { parcourirTextes(c, clone(ecrans), f); if (!o.ecranSeul) f(c.titre); return n; }
-  parcourirTextes(c, ecrans, f);
-  if (!o.ecranSeul) c.titre = f(c.titre);
-  return n;
-}
-function ouvrirRemplacer() {
+const regexRecherche = (cherche, casse) => new RegExp(cherche.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), casse ? 'g' : 'gi');
+// Fenêtre commune : cible = { description, seulLabel, ou(seul), executer(f, seul, compterSeulement), sauver(), restaurer(etat), apres() }
+function ouvrirRemplacer(cible) {
   const cherche = h('input', { type: 'text', id: 'rrCherche', placeholder: 'Ex. : ·' });
   const remplace = h('input', { type: 'text', id: 'rrRemplace', placeholder: 'Ex. : -  (vide = supprimer)' });
   const seul = h('input', { type: 'checkbox', id: 'rrSeul' });
   const casse = h('input', { type: 'checkbox', id: 'rrCasse' }); casse.checked = true;
   const compte = h('div', { class: 'rr-compte zero', role: 'status' });
   const bOk = h('button', { class: 'btn primary' }, 'Remplacer tout');
-  const opts = () => ({ ecranSeul: seul.checked, casse: casse.checked });
+  const lancer = rempl => {
+    let n = 0; const re = regexRecherche(cherche.value, casse.checked);
+    const f = t => typeof t === 'string' ? t.replace(re, m => { n++; return rempl === null ? m : rempl; }) : t;
+    cible.executer(f, seul.checked, rempl === null); return n;
+  };
   const maj = () => {
-    const n = cherche.value ? rechercherRemplacer(cherche.value, null, opts()) : 0;
-    const ou = seul.checked ? 'dans cet écran' : 'dans les ' + courant.cours.ecrans.length + ' écrans';
+    const n = cherche.value ? lancer(null) : 0, ou = cible.ou(seul.checked);
     compte.textContent = !cherche.value ? 'Écrivez le texte ou le signe à chercher.' : n ? `${n} occurrence${n > 1 ? 's' : ''} ${ou}` : `Aucune occurrence ${ou}.`;
     compte.className = 'rr-compte' + (n ? '' : ' zero'); bOk.disabled = !n;
   };
   [cherche, seul, casse].forEach(x => x.addEventListener(x.type === 'checkbox' ? 'change' : 'input', maj));
-  const v = fenetre([h('h3', {}, 'Rechercher et remplacer'),
-    h('p', {}, 'Dans les noms des écrans, les titres des outils, les textes et les listes. Ce qui a été écrit en classe est conservé.'),
+  const v = fenetre([h('h3', {}, 'Rechercher et remplacer'), h('p', {}, cible.description),
     h('div', { class: 'rr-champs' }, h('div', {}, h('label', { for: 'rrCherche' }, 'Rechercher'), cherche), h('div', {}, h('label', { for: 'rrRemplace' }, 'Remplacer par'), remplace)),
-    h('div', { class: 'rr-options' }, h('label', { for: 'rrSeul' }, seul, 'Seulement l\'écran affiché'), h('label', { for: 'rrCasse' }, casse, 'Respecter les majuscules et minuscules')),
-    compte,
-    h('div', { class: 'rangee' }, h('button', { class: 'btn', onclick: () => v.remove() }, 'Fermer'), bOk)]);
+    h('div', { class: 'rr-options' }, cible.seulLabel ? h('label', { for: 'rrSeul' }, seul, cible.seulLabel) : null, h('label', { for: 'rrCasse' }, casse, 'Respecter les majuscules et minuscules')),
+    compte, h('div', { class: 'rangee' }, h('button', { class: 'btn', onclick: () => v.remove() }, 'Fermer'), bOk)]);
   cherche.addEventListener('keydown', e => { if (e.key === 'Enter') remplace.focus(); });
   remplace.addEventListener('keydown', e => { if (e.key === 'Enter' && !bOk.disabled) bOk.click(); });
   bOk.onclick = () => {
-    const c = courant.cours, avant = { titre: c.titre, ecrans: clone(c.ecrans) };
-    const n = rechercherRemplacer(cherche.value, remplace.value, opts());
-    v.remove(); appliquerRemplacement();
+    const avant = cible.sauver(); const n = lancer(remplace.value);
+    v.remove(); cible.apres();
     const t = h('div', { class: 'toast', role: 'status' }, `${n} remplacement${n > 1 ? 's' : ''} effectué${n > 1 ? 's' : ''}.`,
-      h('button', { class: 'btn small', onclick: () => {
-        if (courant.cours !== c) return; c.titre = avant.titre; c.ecrans = avant.ecrans; courant.idx = Math.min(courant.idx, c.ecrans.length - 1);
-        appliquerRemplacement(); t.remove(); toast('Remplacement annulé.');
-      } }, 'Annuler'));
+      h('button', { class: 'btn small', onclick: () => { if (cible.restaurer(avant) !== false) { cible.apres(); toast('Remplacement annulé.'); } t.remove(); } }, 'Annuler'));
     document.body.append(t); setTimeout(() => t.remove(), 10000);
   };
   maj(); setTimeout(() => cherche.focus(), 30);
 }
-function appliquerRemplacement() {
-  $('#titreCours').value = courant.cours.titre;
-  Direct.signature = ''; // envoie tout le cours aux appareils connectés
-  modifie(); rendreOnglets(); rendreScene();
+// Tableau (cours) : seulement les textes visibles, le HTML n'est jamais modifié
+function cibleTableau() {
+  const c = courant.cours;
+  return {
+    description: 'Dans les noms des écrans, les titres des outils, les textes et les listes. Ce qui a été écrit en classe est conservé.',
+    seulLabel: "Seulement l'écran affiché",
+    ou: seul => seul ? 'dans cet écran' : 'dans les ' + c.ecrans.length + ' écrans',
+    executer(f, seul, compter) {
+      const ecrans = seul ? [ecran()] : c.ecrans;
+      if (compter) { parcourirTextes(c, clone(ecrans), f); if (!seul) f(c.titre); return; }
+      parcourirTextes(c, ecrans, f); if (!seul) c.titre = f(c.titre);
+    },
+    sauver: () => ({ titre: c.titre, ecrans: clone(c.ecrans) }),
+    restaurer(a) { if (courant.cours !== c) return false; c.titre = a.titre; c.ecrans = a.ecrans; courant.idx = Math.min(courant.idx, c.ecrans.length - 1); },
+    apres() { if (courant.cours !== c) return; $('#titreCours').value = c.titre; Direct.signature = ''; modifie(); sauverVite(); rendreOnglets(); rendreScene(); }
+  };
 }
-$('#btnRemplacer').onclick = ouvrirRemplacer;
+// Séquence / séance : les champs de texte uniquement (jamais les identifiants, dates, listes à cocher ou valeurs de menus)
+const CHAMPS_FIXES = new Set(['id', 'coursId', 'date', 'debut', 'fin', 'niveau', 'discipline', 'voie', 'periode', 'modalite', 'duree', 'fait', 'modifie', 'competences', 'domaines', 'parcours', 'examens']);
+function remplacerChamps(o, f) {
+  for (const k of Object.keys(o)) {
+    if (CHAMPS_FIXES.has(k)) continue;
+    const v = o[k];
+    if (typeof v === 'string') o[k] = f(v);
+    else if (Array.isArray(v)) v.forEach(x => { if (x && typeof x === 'object') remplacerChamps(x, f); });
+  }
+}
+function cibleSequence(s, se) {
+  return {
+    description: se ? 'Dans les champs de la fiche : titre, objectif, déroulement, trace écrite, devoirs, bilan…' : 'Dans tous les champs de la fiche de séquence et de ses séances.',
+    seulLabel: se ? 'Seulement cette séance' : null,
+    ou: seul => seul ? 'dans cette séance' : 'dans la séquence et ses ' + s.seances.length + ' séance' + (s.seances.length > 1 ? 's' : ''),
+    executer(f, seul, compter) { remplacerChamps(compter ? clone(seul ? se : s) : (seul ? se : s), f); },
+    sauver: () => clone(s),
+    restaurer(a) {
+      const i = S.sequences.indexOf(s); if (i < 0) return false;
+      Object.keys(s).forEach(k => delete s[k]); Object.assign(s, a);
+      if (Seq.seance) Seq.seance = s.seances.find(x => x.id === Seq.seance.id) || null;
+    },
+    apres() { modifie(s); sauverVite(); if (Seq.courante === s) { const y = window.scrollY; Seq.rendre(); window.scrollTo(0, y); } }
+  };
+}
+$('#btnRemplacer').onclick = () => ouvrirRemplacer(cibleTableau());
 $('#titreCours').oninput = e => { courant.cours.titre = e.target.value || 'Sans titre'; modifie(); };
 document.addEventListener('keydown', e => {
   if (!document.body.classList.contains('presente')) return;
