@@ -1403,8 +1403,20 @@ const Direct = {
     toast(m);
     if (this.role === 'invite' || !this.conns.length) this.arreter(false);
   },
-  heberger() {
-    if (!this.dispo()) return;
+  // Les navigateurs cachent l'adresse locale de l'appareil (nom anonyme « .local ») sauf si la page a l'accès au micro.
+  // Sur un partage de connexion, ce nom anonyme empêche souvent les deux appareils de se trouver : on demande donc l'accès
+  // au micro un instant (rien n'est enregistré, le micro est coupé aussitôt).
+  async preparerReseau() {
+    if (this.reseau === 'autorisé') return;
+    if (!navigator.mediaDevices?.getUserMedia) { this.reseau = 'indisponible'; return; }
+    toast("Autorisez le micro : il permet aux deux appareils de se trouver sur le même réseau. Rien n'est enregistré.");
+    try { const f = await navigator.mediaDevices.getUserMedia({ audio: true }); f.getTracks().forEach(t => t.stop()); this.reseau = 'autorisé'; }
+    catch { this.reseau = 'refusé'; }
+  },
+  async heberger() {
+    if (!this.dispo() || this.preparation) return;
+    this.preparation = true; await this.preparerReseau(); this.preparation = false;
+    if (this.peer) return;
     this.role = 'hote'; this.code = String(Math.floor(100000 + Math.random() * 900000));
     this.peer = new Peer(this.prefixe + this.code, this.options);
     this.peer.on('open', () => this.maj());
@@ -1414,10 +1426,11 @@ const Direct = {
     this.maj();
   },
   // Essai 1 : liaison directe (ou relais si besoin). Essai 2, si le 1 échoue : uniquement par le relais.
-  rejoindre(code, numero = 1) {
+  async rejoindre(code, numero = 1) {
     code = String(code).replace(/\D/g, '');
     if (code.length !== 6) { toast('Le code a 6 chiffres.'); return; }
     if (!this.dispo()) return;
+    if (numero === 1) await this.preparerReseau();
     if (this.peer) this.arreter(false);
     if (numero === 1) this.rapport = [];
     this.role = 'invite'; this.code = code;
@@ -1430,7 +1443,7 @@ const Direct = {
       const conn = this.peer.connect(this.prefixe + code, { reliable: true }); this.brancher(conn);
       setTimeout(() => {
         const pc = conn.peerConnection; if (!pc) return;
-        pc.addEventListener('icecandidate', e => { const m = e.candidate && / typ (\w+)/.exec(e.candidate.candidate); if (m) this.essai.local.add(m[1]); });
+        pc.addEventListener('icecandidate', e => { if (e.candidate) this.essai.local.add(this.typeCandidat(e.candidate.candidate)); });
       }, 0);
       clearTimeout(this.attente);
       this.attente = setTimeout(() => { if (!conn._ouvert && this.role === 'invite') this.echecEssai(conn); }, numero === 1 ? 15000 : 25000);
@@ -1439,15 +1452,22 @@ const Direct = {
   },
   async echecEssai(conn) {
     const essai = this.essai; if (!essai || essai.fini) return; essai.fini = true; clearTimeout(this.attente);
-    try { (await conn.peerConnection.getStats()).forEach(st => { if (st.type === 'remote-candidate') essai.distant.add(st.candidateType); if (st.type === 'local-candidate') essai.local.add(st.candidateType); }); } catch { }
+    try { (await conn.peerConnection.getStats()).forEach(st => {
+      const t = st.candidateType === 'host' ? (/\.local$/.test(st.address || st.ip || '') ? 'host (anonyme)' : 'host (IP)') : st.candidateType;
+      if (st.type === 'remote-candidate') essai.distant.add(t); if (st.type === 'local-candidate') essai.local.add(t);
+    }); } catch { }
     const code = this.code; this.arreter(false);
     if (essai.numero === 1) { setTimeout(() => this.rejoindre(code, 2), 600); return; }
     this.echec("Le tableau a été trouvé, mais la liaison entre les deux appareils n'aboutit pas, même par le relais.", true);
   },
+  typeCandidat(c) {
+    const p = c.split(' '), t = (/ typ (\w+)/.exec(c) || [])[1] || '?';
+    return t === 'host' ? (/\.local$/.test(p[4] || '') ? 'host (anonyme)' : 'host (IP)') : t;
+  },
   texteRapport() {
     const ua = navigator.userAgent.match(/(Edg|Chrome|CriOS|Firefox|FxiOS|Version)\/[\d.]+/)?.[0] || 'navigateur inconnu';
     const sys = /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.userAgent) ? 'macOS' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'autre';
-    return [`Appareil : ${sys} · ${ua.replace('Version', 'Safari')}`].concat((this.rapport || []).map(e =>
+    return [`Appareil : ${sys} · ${ua.replace('Version', 'Safari')} · micro : ${this.reseau || 'non demandé'}`].concat((this.rapport || []).map(e =>
       `Essai ${e.numero} (${e.mode}) : serveur ${e.serveur ? '✓' : '✗'} · candidats de ce téléphone : ${[...e.local].join(', ') || 'aucun'} · candidats du tableau : ${[...e.distant].join(', ') || 'aucun'} · état : ${e.etat}`)).join('\n');
   },
   echec(message, avecRapport) {
