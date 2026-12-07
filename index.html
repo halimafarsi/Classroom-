@@ -369,6 +369,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rr-compte{font-weight:700;margin-bottom:14px;min-height:1.4em}
 .rr-compte.zero{color:var(--text-dim);font-weight:600}
 .toast .btn{margin-left:12px;background:var(--pencil);color:#2a2000;border-color:transparent;padding:.3em .7em}
+.rapport{white-space:pre-wrap;font:12px/1.5 var(--mono);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 8px;user-select:text;-webkit-user-select:text}
 .diag{display:grid;gap:6px;margin-bottom:12px}
 .diag-ligne{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
 .diag-ico{width:1.4em;text-align:center;font-weight:800}
@@ -1276,11 +1277,17 @@ function ouvrirFonds() {
    Direct : piloter le tableau depuis un autre appareil
    (liaison directe entre appareils via PeerJS ; Internet requis pendant le direct)
    ========================================================= */
+const ICE_DIRECT = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478', 'turn:eu-0.turn.peerjs.com:3478?transport=tcp', 'turn:us-0.turn.peerjs.com:3478?transport=tcp'], username: 'peerjs', credential: 'peerjsp' }
+];
 const Direct = {
   peer: null, conns: [], role: null, code: '', applique: false, minute: null, dernier: 0, signature: '', boite: null,
   actif() { return !!this.peer; },
   prefixe: 'tableau-classe-v1-',
-  options: { debug: 0 }, // serveur PeerJS public par défaut ; remplaçable par votre propre serveur (host, port, path)
+  // Serveur PeerJS public par défaut. Relais (TURN) aussi par TCP, pour les réseaux mobiles qui bloquent l'UDP.
+  options: { debug: 0, config: { iceServers: ICE_DIRECT } },
+  optionsRelais: { debug: 0, config: { iceServers: ICE_DIRECT, iceTransportPolicy: 'relay' } },
   dispo() { if (window.Peer) return true; toast("Le direct n'a pas pu se charger. Vérifiez que le dossier « lib » est bien à côté de index.html."); return false; },
 
   /* --- envoi --- */
@@ -1373,10 +1380,13 @@ const Direct = {
     });
     conn.on('data', d => this.recevoir(d, conn));
     conn.on('iceStateChanged', etat => {
-      if (etat === 'failed' && this.role === 'invite') { clearTimeout(this.attente); this.arreter(false); this.echec("La liaison directe entre les deux appareils est bloquée par l'un des réseaux (pare-feu ou filtrage)."); }
+      if (this.essai) this.essai.etat = etat;
+      if (etat === 'failed' && this.role === 'invite' && !conn._ouvert) this.echecEssai(conn);
     });
+    conn.on('open', () => { conn._ouvert = true; clearTimeout(this.attente); });
     const perdu = () => {
       this.conns = this.conns.filter(c => c !== conn); this.maj();
+      if (this.role === 'invite' && this.peer && !conn._ouvert) { this.echecEssai(conn); return; }
       if (this.role === 'invite' && this.peer) { toast('La connexion avec le tableau est coupée.'); this.arreter(false); }
     };
     conn.on('close', perdu); conn.on('error', perdu);
@@ -1403,28 +1413,52 @@ const Direct = {
     this.peer.on('error', e => this.erreur(e));
     this.maj();
   },
-  rejoindre(code) {
+  // Essai 1 : liaison directe (ou relais si besoin). Essai 2, si le 1 échoue : uniquement par le relais.
+  rejoindre(code, numero = 1) {
     code = String(code).replace(/\D/g, '');
     if (code.length !== 6) { toast('Le code a 6 chiffres.'); return; }
     if (!this.dispo()) return;
     if (this.peer) this.arreter(false);
+    if (numero === 1) this.rapport = [];
     this.role = 'invite'; this.code = code;
-    toast('Connexion au tableau ' + code + '…');
-    this.peer = new Peer(this.options);
+    this.essai = { numero, mode: numero === 1 ? 'direct' : 'relais', serveur: false, local: new Set(), distant: new Set(), etat: 'nouveau', fini: false };
+    this.rapport.push(this.essai);
+    toast(numero === 1 ? 'Connexion au tableau ' + code + '…' : 'Nouvel essai par le relais…');
+    this.peer = new Peer(numero === 1 ? this.options : this.optionsRelais);
     this.peer.on('open', () => {
+      this.essai.serveur = true;
       const conn = this.peer.connect(this.prefixe + code, { reliable: true }); this.brancher(conn);
+      setTimeout(() => {
+        const pc = conn.peerConnection; if (!pc) return;
+        pc.addEventListener('icecandidate', e => { const m = e.candidate && / typ (\w+)/.exec(e.candidate.candidate); if (m) this.essai.local.add(m[1]); });
+      }, 0);
       clearTimeout(this.attente);
-      this.attente = setTimeout(() => {
-        if (conn.open || this.role !== 'invite') return;
-        this.arreter(false); this.echec("Le tableau a été trouvé, mais la liaison entre les deux appareils n'aboutit pas.");
-      }, 20000);
+      this.attente = setTimeout(() => { if (!conn._ouvert && this.role === 'invite') this.echecEssai(conn); }, numero === 1 ? 15000 : 25000);
     });
     this.peer.on('error', e => this.erreur(e));
   },
-  echec(message) {
+  async echecEssai(conn) {
+    const essai = this.essai; if (!essai || essai.fini) return; essai.fini = true; clearTimeout(this.attente);
+    try { (await conn.peerConnection.getStats()).forEach(st => { if (st.type === 'remote-candidate') essai.distant.add(st.candidateType); if (st.type === 'local-candidate') essai.local.add(st.candidateType); }); } catch { }
+    const code = this.code; this.arreter(false);
+    if (essai.numero === 1) { setTimeout(() => this.rejoindre(code, 2), 600); return; }
+    this.echec("Le tableau a été trouvé, mais la liaison entre les deux appareils n'aboutit pas, même par le relais.", true);
+  },
+  texteRapport() {
+    const ua = navigator.userAgent.match(/(Edg|Chrome|CriOS|Firefox|FxiOS|Version)\/[\d.]+/)?.[0] || 'navigateur inconnu';
+    const sys = /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.userAgent) ? 'macOS' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'autre';
+    return [`Appareil : ${sys} · ${ua.replace('Version', 'Safari')}`].concat((this.rapport || []).map(e =>
+      `Essai ${e.numero} (${e.mode}) : serveur ${e.serveur ? '✓' : '✗'} · candidats de ce téléphone : ${[...e.local].join(', ') || 'aucun'} · candidats du tableau : ${[...e.distant].join(', ') || 'aucun'} · état : ${e.etat}`)).join('\n');
+  },
+  echec(message, avecRapport) {
+    const rapport = avecRapport && this.rapport && this.rapport.length ? this.texteRapport() : '';
+    const pre = rapport ? h('pre', { class: 'rapport' }, rapport) : null;
     const v = fenetre([h('h3', {}, 'Le direct ne fonctionne pas'), h('p', {}, message),
-      h('p', {}, 'Le test de connexion indique ce qui est bloqué, sur chaque appareil.'),
-      h('div', { class: 'rangee' }, h('button', { class: 'btn', onclick: () => v.remove() }, 'Fermer'), h('button', { class: 'btn primary', onclick: () => { v.remove(); Diagnostic.ouvrir(); } }, '🩺 Tester la connexion'))]);
+      rapport ? h('p', {}, "Astuce : si ce téléphone partage aussi sa connexion avec l'ordinateur, la liaison entre les deux passe mal. Essayez la télécommande sur un autre appareil (tablette, autre téléphone) connecté au même partage de connexion que l'ordinateur.") : h('p', {}, 'Le test de connexion indique ce qui est bloqué, sur chaque appareil.'),
+      pre, rapport ? h('p', { class: 'aide' }, 'Envoyez ce rapport (copie ou capture d\'écran) pour trouver la cause.') : null,
+      h('div', { class: 'rangee' },
+        rapport ? h('button', { class: 'btn', onclick: async e => { try { await navigator.clipboard.writeText(rapport); e.target.textContent = '✓ Copié'; } catch { const sel = getSelection(); const rg = document.createRange(); rg.selectNodeContents(pre); sel.removeAllRanges(); sel.addRange(rg); } } }, 'Copier le rapport') : null,
+        h('button', { class: 'btn', onclick: () => v.remove() }, 'Fermer'), h('button', { class: 'btn primary', onclick: () => { v.remove(); Diagnostic.ouvrir(); } }, '🩺 Tester la connexion'))]);
   },
   arreter(prevenir) {
     Tele.arreterMicro(true);
@@ -1713,7 +1747,7 @@ const Diagnostic = {
       res.serveur = await this.serveur(); noter('serveur', res.serveur);
       res.canal = res.serveur && await this.canal(); noter('canal', res.canal);
       res.stun = (await this.candidats({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })).has('srflx'); noter('stun', res.stun);
-      res.relais = (await this.candidats({ iceServers: [{ urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], iceTransportPolicy: 'relay' })).has('relay'); noter('relais', res.relais);
+      res.relais = (await this.candidats({ iceServers: [ICE_DIRECT[1]], iceTransportPolicy: 'relay' })).has('relay'); noter('relais', res.relais);
       verdict.textContent =
         !res.internet ? "Cet appareil n'est pas connecté à Internet." :
         !res.serveur ? "Le service de mise en relation est bloqué sur cet appareil. Si c'est un ordinateur de l'établissement, le filtrage est sans doute installé sur l'ordinateur lui-même (proxy ou pare-feu) : il reste actif même avec le partage de connexion du téléphone. Essayez avec un autre appareil, ou demandez au service informatique d'autoriser 0.peerjs.com." :
