@@ -1920,7 +1920,19 @@ const Diagnostic = {
       ws.onopen = () => fin(true); ws.onerror = () => fin(false);
     });
   },
+  async firebase() {
+    // Connexion anonyme puis liaison en temps réel avec la base (.info/connected)
+    try { await Relais.avecDelai(Relais.init(), 10000); } catch (e) { return { auth: false, base: false, erreur: Relais.messageErreur(e) }; }
+    const base = await new Promise(resolve => {
+      const ref = Relais.db.ref('.info/connected'); let fini = false;
+      const cb = snap => { if (snap.val() === true && !fini) { fini = true; clearTimeout(to); ref.off('value', cb); resolve(true); } };
+      const to = setTimeout(() => { if (!fini) { fini = true; ref.off('value', cb); resolve(false); } }, 10000);
+      ref.on('value', cb);
+    });
+    return { auth: true, base };
+  },
   ouvrir() {
+    if (Relais.dispo()) return this.ouvrirFirebase();
     const etapes = [
       ['internet', 'Connexion Internet'],
       ['serveur', 'Service de mise en relation (0.peerjs.com)'],
@@ -1950,6 +1962,25 @@ const Diagnostic = {
       verdict.classList.add(res.serveur && res.canal && (res.stun || res.relais) ? 'ok' : 'ko');
     })();
   }
+};
+Diagnostic.ouvrirFirebase = function () {
+  const etapes = [['internet', 'Connexion Internet'], ['auth', 'Firebase : connexion anonyme'], ['base', 'Firebase : base de données en temps réel']];
+  const lignes = Object.fromEntries(etapes.map(([k, t]) => [k, h('div', { class: 'diag-ligne' }, h('span', { class: 'diag-ico' }, '…'), h('span', {}, t))]));
+  const verdict = h('p', { class: 'diag-verdict' }, 'Test en cours (quelques secondes)…');
+  const v = fenetre([h('h3', {}, 'Test de connexion du direct'), h('p', {}, 'Le direct passe par Firebase. Faites ce test sur chaque appareil, sur le réseau que vous utiliserez en classe.'),
+    h('div', { class: 'diag' }, etapes.map(([k]) => lignes[k])), verdict,
+    h('div', { class: 'rangee' }, h('button', { class: 'btn primary', onclick: () => v.remove() }, 'Fermer'))]);
+  const noter = (k, ok) => { const l = lignes[k]; l.querySelector('.diag-ico').textContent = ok ? '✓' : '✗'; l.classList.add(ok ? 'ok' : 'ko'); };
+  (async () => {
+    const enLigne = navigator.onLine; noter('internet', enLigne);
+    const r = enLigne ? await this.firebase() : { auth: false, base: false };
+    noter('auth', r.auth); noter('base', r.base);
+    verdict.textContent = !enLigne ? "Cet appareil n'est pas connecté à Internet." :
+      !r.auth ? (r.erreur || 'Impossible de joindre Firebase.') + ' Si vous êtes sur le Wi‑Fi de l\'établissement, ce réseau bloque peut-être Firebase.' :
+      !r.base ? 'La connexion anonyme fonctionne, mais la base de données en temps réel ne répond pas : ce réseau la bloque peut-être (pare-feu ou filtrage).' :
+      'Cet appareil peut faire le direct sur ce réseau.';
+    verdict.classList.add(r.auth && r.base ? 'ok' : 'ko');
+  })();
 };
 $('#btnTesterDirect').onclick = () => Diagnostic.ouvrir();
 $('#btnRejoindre').onclick = async () => { const c = await demander('Code affiché sur le tableau', '', 'Rejoindre'); if (c) Direct.rejoindre(c); };
