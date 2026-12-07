@@ -633,10 +633,10 @@ async function sauver() {
     if (fichierLie && fichierActif) {
       try {
         const w = await fichierLie.createWritable(); await w.write(JSON.stringify(paquet())); await w.close();
-        msg = 'Enregistré · synchronisé avec ' + fichierLie.name;
+        msg = 'Enregistré - synchronisé avec ' + fichierLie.name;
       } catch (e) { fichierActif = false; majLien(); msg = 'Enregistré sur cet appareil (fichier cloud non joignable)'; }
     }
-    etat(msg + ' · ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
+    etat(msg + ' - ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }));
   } catch (e) {
     etat("Échec de l'enregistrement : espace plein ? Enregistrez une copie.", true);
   }
@@ -997,7 +997,7 @@ const T = {
       const couleur = v => v > d.seuil ? 'var(--danger)' : v > d.seuil - 8 ? 'var(--warn)' : 'var(--ok)';
       const majSeuil = () => { seuilTxt.textContent = 'Seuil ' + d.seuil + ' dB'; jauge.querySelector('u').style.left = pct(d.seuil) + '%'; };
       const majStats = () => {
-        stats.textContent = nb ? `Pic ${Math.round(pic)} dB · Moyenne ${Math.round(10 * Math.log10(energie / nb))} dB · Au-dessus du seuil ${fmt(dessus / 1000)}` : 'Valeurs approximatives, mesurées par le micro de cet appareil.';
+        stats.textContent = nb ? `Pic ${Math.round(pic)} dB - Moyenne ${Math.round(10 * Math.log10(energie / nb))} dB - Au-dessus du seuil ${fmt(dessus / 1000)}` : 'Valeurs approximatives, mesurées par le micro de cet appareil.';
       };
       const dessiner = () => {
         const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
@@ -1123,7 +1123,7 @@ function rendreAccueil() {
   L.append(h('button', { class: 'carte nouveau', onclick: creerCours }, h('span', {}, '+'), 'Nouveau cours'));
   [...S.cours].sort((a, b) => (b.modifie || 0) - (a.modifie || 0)).forEach(c => {
     L.append(h('article', { class: 'carte' }, apercu(c),
-      h('div', { class: 'corps' }, h('h3', {}, c.titre), h('div', { class: 'meta' }, `${c.ecrans.length} écran${c.ecrans.length > 1 ? 's' : ''} · modifié le ${dateFr(c.modifie || Date.now())}`)),
+      h('div', { class: 'corps' }, h('h3', {}, c.titre), h('div', { class: 'meta' }, `${c.ecrans.length} écran${c.ecrans.length > 1 ? 's' : ''} - modifié le ${dateFr(c.modifie || Date.now())}`)),
       h('div', { class: 'actions' },
         h('button', { class: 'btn small primary', onclick: () => ouvrir(c.id) }, 'Ouvrir'),
         h('button', { class: 'btn small', onclick: async () => { const t = await demander('Renommer le cours', c.titre); if (t) { c.titre = t; modifie(c); rendreAccueil(); } } }, 'Renommer'),
@@ -1141,7 +1141,7 @@ function rendreAccueil() {
 }
 function elementLib(it, inserer) {
   const ico = it.genre === 'ecran' ? '🗂️' : (T[it.widget.type] || {}).ico;
-  const sous = it.genre === 'ecran' ? `Écran · ${it.ecran.widgets.length} outil(s)` : (T[it.widget.type] || {}).nom;
+  const sous = it.genre === 'ecran' ? `Écran - ${it.ecran.widgets.length} outil(s)` : (T[it.widget.type] || {}).nom;
   return h('div', { class: 'lib-item' }, h('span', { class: 'ico' }, ico), h('div', { class: 'txt' }, h('b', {}, it.nom), h('small', {}, sous)),
     inserer ? h('button', { class: 'btn small primary', onclick: () => { insererLib(it); document.querySelector('.voile')?.remove(); } }, 'Insérer') : null,
     !inserer ? h('button', { class: 'btn small', onclick: async () => { const t = await demander('Renommer', it.nom); if (t) { it.nom = t; modifie(null); rendreAccueil(); } } }, 'Renommer') : null,
@@ -1492,8 +1492,8 @@ const Direct = {
   texteRapport() {
     const ua = navigator.userAgent.match(/(Edg|Chrome|CriOS|Firefox|FxiOS|Version)\/[\d.]+/)?.[0] || 'navigateur inconnu';
     const sys = /iPhone|iPad/.test(navigator.userAgent) ? 'iOS' : /Android/.test(navigator.userAgent) ? 'Android' : /Mac/.test(navigator.userAgent) ? 'macOS' : /Windows/.test(navigator.userAgent) ? 'Windows' : 'autre';
-    return [`Appareil : ${sys} · ${ua.replace('Version', 'Safari')} · micro : ${this.reseau || 'non demandé'}`].concat((this.rapport || []).map(e =>
-      `Essai ${e.numero} (${e.mode}) : serveur ${e.serveur ? '✓' : '✗'} · candidats de ce téléphone : ${[...e.local].join(', ') || 'aucun'} · candidats du tableau : ${[...e.distant].join(', ') || 'aucun'} · état : ${e.etat}`)).join('\n');
+    return [`Appareil : ${sys} - ${ua.replace('Version', 'Safari')} - micro : ${this.reseau || 'non demandé'}`].concat((this.rapport || []).map(e =>
+      `Essai ${e.numero} (${e.mode}) : serveur ${e.serveur ? '✓' : '✗'} - candidats de ce téléphone : ${[...e.local].join(', ') || 'aucun'} - candidats du tableau : ${[...e.distant].join(', ') || 'aucun'} - état : ${e.etat}`)).join('\n');
   },
   echec(message, avecRapport) {
     const rapport = avecRapport && this.rapport && this.rapport.length ? this.texteRapport() : '';
@@ -1519,7 +1519,7 @@ const Direct = {
   maj() {
     const b = $('#btnDirect'), t = $('#directTxt'), n = this.fb && this.role === 'hote' ? (this.nb || 0) : this.conns.length;
     b.classList.toggle('live', n > 0);
-    t.textContent = !this.actif() ? 'Direct' : this.fb && this.role === 'invite' && !n ? 'En attente…' : this.role === 'invite' ? (n ? 'Connecté' : 'Connexion…') : n ? `En direct · ${n}` : 'En attente…';
+    t.textContent = !this.actif() ? 'Direct' : this.fb && this.role === 'invite' && !n ? 'En attente…' : this.role === 'invite' ? (n ? 'Connecté' : 'Connexion…') : n ? `En direct - ${n}` : 'En attente…';
     if (this.boite && document.body.contains(this.boite)) this.remplirBoite();
     Tele.maj();
   },
@@ -1543,7 +1543,7 @@ const Direct = {
     const lien = location.protocol.startsWith('http') ? location.origin + location.pathname + '?direct=' + this.code : '';
     bx.append(h('h3', {}, 'Direct activé'),
       h('p', {}, "Sur l'autre appareil, ouvrez Tableau de Classe, touchez « Rejoindre un tableau » et tapez ce code" + (lien ? ', ou scannez le QR code.' : '.')),
-      h('div', { class: 'code-direct' }, !pret ? '···· ····' : this.code.length === 8 ? this.code.slice(0, 4) + ' ' + this.code.slice(4) : this.code.slice(0, 3) + ' ' + this.code.slice(3)),
+      h('div', { class: 'code-direct' }, !pret ? '---- ----' : this.code.length === 8 ? this.code.slice(0, 4) + ' ' + this.code.slice(4) : this.code.slice(0, 3) + ' ' + this.code.slice(3)),
       this.fb ? h('p', { class: 'aide', style: 'text-align:center' }, '🔒 Chaque appareil doit être accepté ici avant de pouvoir piloter le tableau.') : null);
     if (lien && pret && window.qrcode) { try { const q = qrcode(0, 'M'); q.addData(lien); q.make(); bx.append(h('div', { class: 'qr', html: q.createSvgTag(5, 2) })); } catch { } }
     bx.append(h('div', { class: 'direct-etat', style: `color:${n ? 'var(--ok)' : 'var(--text-dim)'}` }, !pret ? 'Préparation…' : n ? `✓ ${n} appareil${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}` : 'En attente d\'un appareil…'),
@@ -1579,7 +1579,7 @@ const Relais = {
     const u = navigator.userAgent;
     const sys = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Téléphone Android' : 'Tablette Android') : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'PC Windows' : 'Appareil';
     const nav = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'navigateur';
-    return sys + ' · ' + nav;
+    return sys + ' - ' + nav;
   },
   ecouter(ref, ev, cb, err) { ref.on(ev, cb, err); this.ecoutes.push([ref, ev, cb]); },
   messageErreur(e) {
@@ -1768,7 +1768,7 @@ const Tele = {
         h('button', { class: 'btn small danger', onclick: () => { Direct.arreter(false); this.fermer(); fermer(); } }, 'Quitter')),
       h('div', { class: 'tele-nav' },
         h('button', { class: 'btn', 'aria-label': 'Écran précédent', disabled: courant.idx === 0, onclick: () => this.changerEcran(-1) }, '◀'),
-        h('div', {}, h('b', {}, e.nom), h('small', {}, `${c.titre} · écran ${courant.idx + 1} sur ${c.ecrans.length}`)),
+        h('div', {}, h('b', {}, e.nom), h('small', {}, `${c.titre} - écran ${courant.idx + 1} sur ${c.ecrans.length}`)),
         h('button', { class: 'btn', 'aria-label': 'Écran suivant', disabled: courant.idx >= c.ecrans.length - 1, onclick: () => this.changerEcran(1) }, '▶')));
     const autres = [];
     [...e.widgets].sort((a, b) => (a.y - b.y) || (a.x - b.x)).forEach(w => { const k = this.carte(w); if (k) this.el.append(k); else autres.push(T[w.type]?.nom); });
@@ -2113,9 +2113,9 @@ const Seq = {
       const total = s.seances.reduce((a, x) => a + (+x.duree || 0), 0);
       L.append(h('article', { class: 'carte' },
         h('button', { class: 'seq-entete', onclick: () => this.ouvrir(s.id) },
-          h('span', { class: 'seq-disc' }, s.discipline || 'Discipline'), h('span', { class: 'seq-niv' }, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' · '))),
+          h('span', { class: 'seq-disc' }, s.discipline || 'Discipline'), h('span', { class: 'seq-niv' }, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' - '))),
         h('div', { class: 'corps' }, h('h3', {}, s.titre || 'Séquence sans titre'),
-          h('div', { class: 'meta' }, [n + ' séance' + (n > 1 ? 's' : ''), total ? dureeTxt(total) : '', s.periode, s.classes].filter(Boolean).join(' · ')),
+          h('div', { class: 'meta' }, [n + ' séance' + (n > 1 ? 's' : ''), total ? dureeTxt(total) : '', s.periode, s.classes].filter(Boolean).join(' - ')),
           n ? h('div', { class: 'avancement', title: faites + ' séance(s) réalisée(s) sur ' + n }, h('i', { style: `width:${faites / n * 100}%` })) : null,
           n ? h('div', { class: 'meta' }, faites + ' / ' + n + ' réalisée' + (faites > 1 ? 's' : '')) : null),
         h('div', { class: 'actions' },
@@ -2236,7 +2236,7 @@ const Seq = {
         h('span', { class: 'num' }, 'S' + (i + 1)),
         h('button', { class: 'seance-txt', onclick: () => this.ouvrirSeance(se) },
           h('b', {}, se.titre || 'Séance sans titre'),
-          h('small', {}, [dateCourte(se.date), se.duree ? dureeTxt(+se.duree) : '', se.deroulement.length ? se.deroulement.length + ' phase(s)' : '', cours ? '▶ tableau prêt' : ''].filter(Boolean).join(' · ') || 'À préparer')),
+          h('small', {}, [dateCourte(se.date), se.duree ? dureeTxt(+se.duree) : '', se.deroulement.length ? se.deroulement.length + ' phase(s)' : '', cours ? '▶ tableau prêt' : ''].filter(Boolean).join(' - ') || 'À préparer')),
         h('label', { class: 'fait-lbl', title: 'Séance réalisée' }, cb, h('span', {}, 'Faite')),
         h('div', { class: 'seance-act' },
           h('button', { class: 'w-act', title: 'Monter', disabled: i === 0, onclick: () => { [s.seances[i - 1], s.seances[i]] = [s.seances[i], s.seances[i - 1]]; this.modif(); this.rendre(); } }, '↑'),
@@ -2247,7 +2247,7 @@ const Seq = {
     });
     if (!s.seances.length) liste.append(h('div', { class: 'vide' }, 'Aucune séance pour l\'instant. Ajoutez la première : vous pourrez y détailler le déroulement et créer son tableau.'));
     return h('section', { class: 'seq-bloc' },
-      h('h3', {}, 'Progression : ' + s.seances.length + ' séance' + (s.seances.length > 1 ? 's' : '') + (total ? ' · ' + dureeTxt(total) : '')),
+      h('h3', {}, 'Progression : ' + s.seances.length + ' séance' + (s.seances.length > 1 ? 's' : '') + (total ? ' - ' + dureeTxt(total) : '')),
       liste,
       h('div', { class: 'rangee-g' }, h('button', { class: 'btn primary', onclick: () => { const se = nouvelleSeance(); s.seances.push(se); this.modif(); this.ouvrirSeance(se); setTimeout(() => $('#c-titre-' + se.id)?.focus(), 50); } }, '+ Ajouter une séance')));
   },
@@ -2259,7 +2259,7 @@ const Seq = {
     const frise = h('div', { class: 'frise' }), totalEl = h('span', { class: 'total-phases' });
     const majFrise = () => {
       frise.innerHTML = ''; const tot = se.deroulement.reduce((a, p) => a + (+p.duree || 0), 0), cible = +se.duree || 0;
-      se.deroulement.forEach((p, k) => frise.append(h('div', { class: 'seg', title: p.phase + ' · ' + p.duree + ' min', style: `flex:${Math.max(+p.duree || 0, 1)};background:${COULEURS_PHASES[k % COULEURS_PHASES.length]}` }, h('span', {}, (p.duree || 0) + "'"))));
+      se.deroulement.forEach((p, k) => frise.append(h('div', { class: 'seg', title: p.phase + ' - ' + p.duree + ' min', style: `flex:${Math.max(+p.duree || 0, 1)};background:${COULEURS_PHASES[k % COULEURS_PHASES.length]}` }, h('span', {}, (p.duree || 0) + "'"))));
       if (cible > tot) frise.append(h('div', { class: 'seg libre', style: `flex:${cible - tot}` }, h('span', {}, (cible - tot) + "' libres")));
       totalEl.textContent = `${tot} / ${cible} min`; totalEl.className = 'total-phases ' + (tot > cible ? 'trop' : tot === cible ? 'ok' : '');
     };
@@ -2332,7 +2332,7 @@ const Seq = {
 
   /* --- Lien avec le tableau --- */
   creerTableau(s, se, i) {
-    const c = { id: uid(), titre: [s.titre, 'S' + (i + 1) + (se.titre ? ' ' + se.titre : '')].filter(Boolean).join(' · '), ecrans: [], modifie: Date.now() };
+    const c = { id: uid(), titre: [s.titre, 'S' + (i + 1) + (se.titre ? ' ' + se.titre : '')].filter(Boolean).join(' - '), ecrans: [], modifie: Date.now() };
     const e1 = nouvelEcran('Accueil'); e1.fond = { type: 'css', v: FONDS[2] };
     const html = `<b>${esc(se.titre || 'Séance ' + (i + 1))}</b>` + (s.titre ? `<br>${esc(s.titre)}` : '') + (se.objectif ? `<br><br>🎯 ${esc(se.objectif)}` : '');
     const etapes = se.deroulement.length ? se.deroulement.map(p => ({ t: (p.phase || 'Étape') + (p.duree ? ' (' + p.duree + ' min)' : ''), ok: false })) : [{ t: 'Rituel d\'entrée', ok: false }, { t: 'Activité', ok: false }, { t: 'Trace écrite', ok: false }];
@@ -2360,10 +2360,10 @@ const Seq = {
   /* --- Impression --- */
   imprimer(s, seule) {
     const z = $('#impression'); z.innerHTML = '';
-    const lignes = rows => h('table', { class: 'imp-tab' }, h('tbody', {}, rows.filter(r => r[1] && (!Array.isArray(r[1]) || r[1].length)).map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, Array.isArray(v) ? v.join(' · ') : v)))));
+    const lignes = rows => h('table', { class: 'imp-tab' }, h('tbody', {}, rows.filter(r => r[1] && (!Array.isArray(r[1]) || r[1].length)).map(([k, v]) => h('tr', {}, h('th', {}, k), h('td', {}, Array.isArray(v) ? v.join(' - ') : v)))));
     const seanceHTML = (se, i) => h('section', { class: 'imp-seance' },
       h('h2', {}, `Séance ${i + 1}${se.titre ? ' : ' + se.titre : ''}`),
-      h('p', { class: 'imp-sous' }, [s.titre, s.niveau && s.classes ? s.niveau + ' · ' + s.classes : s.niveau, dateCourte(se.date), se.duree ? dureeTxt(+se.duree) : ''].filter(Boolean).join(' — ')),
+      h('p', { class: 'imp-sous' }, [s.titre, s.niveau && s.classes ? s.niveau + ' - ' + s.classes : s.niveau, dateCourte(se.date), se.duree ? dureeTxt(+se.duree) : ''].filter(Boolean).join(' — ')),
       lignes([['Objectif', se.objectif], ['Compétences', se.competences]]),
       se.deroulement.length ? h('table', { class: 'imp-tab imp-deroul' },
         h('thead', {}, h('tr', {}, ['Phase', 'Durée', 'Modalité', 'Enseignant', 'Élèves', 'Matériel'].map(t => h('th', {}, t)))),
@@ -2372,7 +2372,7 @@ const Seq = {
     if (seule) z.append(seanceHTML(seule, s.seances.indexOf(seule)));
     else {
       z.append(h('h1', {}, s.titre || 'Séquence'),
-        h('p', { class: 'imp-sous' }, [s.discipline, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' · '), COLLEGE.lycee(s.niveau) ? [s.voie && 'voie ' + s.voie.toLowerCase(), s.serie].filter(Boolean).join(', ') : '', s.classes, s.periode, s.debut && s.fin ? 'du ' + dateCourte(s.debut) + ' au ' + dateCourte(s.fin) : ''].filter(Boolean).join(' — ')),
+        h('p', { class: 'imp-sous' }, [s.discipline, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' - '), COLLEGE.lycee(s.niveau) ? [s.voie && 'voie ' + s.voie.toLowerCase(), s.serie].filter(Boolean).join(', ') : '', s.classes, s.periode, s.debut && s.fin ? 'du ' + dateCourte(s.debut) + ' au ' + dateCourte(s.fin) : ''].filter(Boolean).join(' — ')),
         lignes([['Problématique', s.problematique], [COLLEGE.lycee(s.niveau) ? 'Programme' : 'Attendus de fin de cycle', s.attendus], ['Connaissances et compétences associées', s.connaissances], ['Objectifs', s.objectifs], ['Prérequis', s.prerequis],
           ['Compétences travaillées', s.competences], ['Épreuves préparées', COLLEGE.lycee(s.niveau) ? s.examens : []], ['Domaines du socle', COLLEGE.lycee(s.niveau) ? [] : s.domaines.map(d => (COLLEGE.domaines.find(x => x[0] === d) || [d, ''])).map(([c, t]) => t ? c + ' ' + t : c)], ['Parcours', s.parcours],
           ['Tâche finale', s.tacheFinale], ['Évaluation diagnostique', s.evalDiag], ['Évaluation formative', s.evalForm], ['Évaluation sommative', s.evalSomm],
@@ -2456,8 +2456,8 @@ function parcourirTextes(c, ecrans, f) {
 const regexRecherche = (cherche, casse) => new RegExp(cherche.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), casse ? 'g' : 'gi');
 // Fenêtre commune : cible = { description, seulLabel, ou(seul), executer(f, seul, compterSeulement), sauver(), restaurer(etat), apres() }
 function ouvrirRemplacer(cible) {
-  const cherche = h('input', { type: 'text', id: 'rrCherche', placeholder: 'Ex. : ·' });
-  const remplace = h('input', { type: 'text', id: 'rrRemplace', placeholder: 'Ex. : -  (vide = supprimer)' });
+  const cherche = h('input', { type: 'text', id: 'rrCherche', placeholder: 'Texte ou signe à chercher' });
+  const remplace = h('input', { type: 'text', id: 'rrRemplace', placeholder: 'Nouveau texte (vide = supprimer)' });
   const seul = h('input', { type: 'checkbox', id: 'rrSeul' });
   const casse = h('input', { type: 'checkbox', id: 'rrCasse' }); casse.checked = true;
   const compte = h('div', { class: 'rr-compte zero', role: 'status' });
