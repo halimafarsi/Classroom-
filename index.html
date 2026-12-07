@@ -360,6 +360,15 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .qr{display:flex;justify-content:center;margin-bottom:10px}
 .qr svg,.qr img{width:180px;height:180px;background:#fff;border-radius:10px}
 .direct-etat{text-align:center;font-weight:700;margin-bottom:14px}
+.rr-champs{display:grid;gap:10px;margin-bottom:12px}
+.rr-champs label{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text-dim);display:block;margin-bottom:4px}
+.rr-champs input[type=text]{margin-bottom:0}
+.rr-options{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;font-size:.92rem}
+.rr-options label{display:flex;align-items:center;gap:8px}
+.rr-options input{width:18px;height:18px;accent-color:var(--chalk)}
+.rr-compte{font-weight:700;margin-bottom:14px;min-height:1.4em}
+.rr-compte.zero{color:var(--text-dim);font-weight:600}
+.toast .btn{margin-left:12px;background:var(--pencil);color:#2a2000;border-color:transparent;padding:.3em .7em}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:12px;z-index:11000;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
 </style>
 </head>
@@ -441,6 +450,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <input id="titreCours" aria-label="Titre du cours">
     <nav class="onglets" id="onglets"></nav>
     <button class="btn" id="btnDirect" title="Piloter depuis un autre appareil">📡 <span id="directTxt">Direct</span></button>
+    <button class="btn" id="btnRemplacer" title="Rechercher et remplacer" aria-label="Rechercher et remplacer">🔍</button>
     <button class="btn" id="btnFond" title="Changer le fond">🎨</button>
     <button class="btn primary" id="btnPresenter">▶ Présenter</button>
   </div>
@@ -2070,6 +2080,84 @@ $('#btnQuitter').onclick = quitterPresentation;
 $('#btnPrec').onclick = () => changerEcran(-1);
 $('#btnSuiv').onclick = () => changerEcran(1);
 $('#btnFond').onclick = ouvrirFonds;
+
+/* =========================================================
+   Rechercher et remplacer dans le tableau
+   (seulement dans les textes visibles : le contenu écrit en classe est conservé)
+   ========================================================= */
+function parcourirTextes(c, ecrans, f) {
+  // f(texte) renvoie le nouveau texte ; on ne touche qu'aux textes lisibles, jamais au code HTML
+  for (const e of ecrans) {
+    e.nom = f(e.nom);
+    for (const w of e.widgets) {
+      if (w.titre) w.titre = f(w.titre);
+      const d = w.data || {};
+      if (w.type === 'texte' && d.html) {
+        const div = document.createElement('div'); div.innerHTML = nettoyerHTML(d.html);
+        const tw = document.createTreeWalker(div, NodeFilter.SHOW_TEXT); let changé = false;
+        for (let n = tw.nextNode(); n; n = tw.nextNode()) { const v = f(n.nodeValue); if (v !== n.nodeValue) { n.nodeValue = v; changé = true; } }
+        if (changé) d.html = div.innerHTML;
+      }
+      if (w.type === 'liste') d.items.forEach(it => { it.t = f(it.t); });
+      if (w.type === 'sondage') { d.question = f(d.question); d.options.forEach(o => { o.t = f(o.t); }); }
+      if (w.type === 'noms') { d.liste = f(d.liste); d.dernier = f(d.dernier || ''); d.tires = (d.tires || []).map(f); }
+      if (w.type === 'groupes') { d.liste = f(d.liste); d.resultat = (d.resultat || []).map(g => g.map(f)); }
+    }
+  }
+}
+function rechercherRemplacer(cherche, remplace, o) {
+  const c = courant.cours; if (!c || !cherche) return 0;
+  const re = new RegExp(cherche.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), o.casse ? 'g' : 'gi');
+  let n = 0;
+  const f = t => typeof t === 'string' ? t.replace(re, m => { n++; return remplace === null ? m : remplace; }) : t;
+  const ecrans = o.ecranSeul ? [ecran()] : c.ecrans;
+  if (remplace === null) { parcourirTextes(c, clone(ecrans), f); if (!o.ecranSeul) f(c.titre); return n; }
+  parcourirTextes(c, ecrans, f);
+  if (!o.ecranSeul) c.titre = f(c.titre);
+  return n;
+}
+function ouvrirRemplacer() {
+  const cherche = h('input', { type: 'text', id: 'rrCherche', placeholder: 'Ex. : ·' });
+  const remplace = h('input', { type: 'text', id: 'rrRemplace', placeholder: 'Ex. : -  (vide = supprimer)' });
+  const seul = h('input', { type: 'checkbox', id: 'rrSeul' });
+  const casse = h('input', { type: 'checkbox', id: 'rrCasse' }); casse.checked = true;
+  const compte = h('div', { class: 'rr-compte zero', role: 'status' });
+  const bOk = h('button', { class: 'btn primary' }, 'Remplacer tout');
+  const opts = () => ({ ecranSeul: seul.checked, casse: casse.checked });
+  const maj = () => {
+    const n = cherche.value ? rechercherRemplacer(cherche.value, null, opts()) : 0;
+    const ou = seul.checked ? 'dans cet écran' : 'dans les ' + courant.cours.ecrans.length + ' écrans';
+    compte.textContent = !cherche.value ? 'Écrivez le texte ou le signe à chercher.' : n ? `${n} occurrence${n > 1 ? 's' : ''} ${ou}` : `Aucune occurrence ${ou}.`;
+    compte.className = 'rr-compte' + (n ? '' : ' zero'); bOk.disabled = !n;
+  };
+  [cherche, seul, casse].forEach(x => x.addEventListener(x.type === 'checkbox' ? 'change' : 'input', maj));
+  const v = fenetre([h('h3', {}, 'Rechercher et remplacer'),
+    h('p', {}, 'Dans les noms des écrans, les titres des outils, les textes et les listes. Ce qui a été écrit en classe est conservé.'),
+    h('div', { class: 'rr-champs' }, h('div', {}, h('label', { for: 'rrCherche' }, 'Rechercher'), cherche), h('div', {}, h('label', { for: 'rrRemplace' }, 'Remplacer par'), remplace)),
+    h('div', { class: 'rr-options' }, h('label', { for: 'rrSeul' }, seul, 'Seulement l\'écran affiché'), h('label', { for: 'rrCasse' }, casse, 'Respecter les majuscules et minuscules')),
+    compte,
+    h('div', { class: 'rangee' }, h('button', { class: 'btn', onclick: () => v.remove() }, 'Fermer'), bOk)]);
+  cherche.addEventListener('keydown', e => { if (e.key === 'Enter') remplace.focus(); });
+  remplace.addEventListener('keydown', e => { if (e.key === 'Enter' && !bOk.disabled) bOk.click(); });
+  bOk.onclick = () => {
+    const c = courant.cours, avant = { titre: c.titre, ecrans: clone(c.ecrans) };
+    const n = rechercherRemplacer(cherche.value, remplace.value, opts());
+    v.remove(); appliquerRemplacement();
+    const t = h('div', { class: 'toast', role: 'status' }, `${n} remplacement${n > 1 ? 's' : ''} effectué${n > 1 ? 's' : ''}.`,
+      h('button', { class: 'btn small', onclick: () => {
+        if (courant.cours !== c) return; c.titre = avant.titre; c.ecrans = avant.ecrans; courant.idx = Math.min(courant.idx, c.ecrans.length - 1);
+        appliquerRemplacement(); t.remove(); toast('Remplacement annulé.');
+      } }, 'Annuler'));
+    document.body.append(t); setTimeout(() => t.remove(), 10000);
+  };
+  maj(); setTimeout(() => cherche.focus(), 30);
+}
+function appliquerRemplacement() {
+  $('#titreCours').value = courant.cours.titre;
+  Direct.signature = ''; // envoie tout le cours aux appareils connectés
+  modifie(); rendreOnglets(); rendreScene();
+}
+$('#btnRemplacer').onclick = ouvrirRemplacer;
 $('#titreCours').oninput = e => { courant.cours.titre = e.target.value || 'Sans titre'; modifie(); };
 document.addEventListener('keydown', e => {
   if (!document.body.classList.contains('presente')) return;
