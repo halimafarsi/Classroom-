@@ -1182,7 +1182,7 @@ function placer(el, w) { el.style.left = w.x + '%'; el.style.top = w.y + '%'; el
 function auPremierPlan(el, w) { const m = Math.max(0, ...ecran().widgets.map(x => x.z || 0)); if (w.z !== m) { w.z = m + 1; el.style.zIndex = w.z; } }
 
 function rendreScene() {
-  const info = $('#presInfo'); if (info) info.textContent = `${courant.idx + 1} / ${courant.cours.ecrans.length} · ${ecran().nom}`;
+  const info = $('#presInfo'); if (info) info.textContent = `${courant.idx + 1} / ${courant.cours.ecrans.length} - ${ecran().nom}`;
   nettoyer(); scene.innerHTML = '';
   appliquerFond(scene, ecran().fond);
   ecran().widgets.forEach(w => scene.append(rendreWidget(w)));
