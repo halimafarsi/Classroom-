@@ -1,5 +1,5 @@
 // Garde le site disponible hors ligne une fois ouvert une première fois.
-const CACHE = 'tableau-classe-v12';
+const CACHE = 'tableau-classe-v13';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './lib/peerjs.min.js', './lib/qrcode.js', './exemple/estacion1.jpg', './exemple/estacion2.jpg', './exemple/estacion3.jpg'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

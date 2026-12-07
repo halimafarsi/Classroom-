@@ -369,6 +369,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rr-compte{font-weight:700;margin-bottom:14px;min-height:1.4em}
 .rr-compte.zero{color:var(--text-dim);font-weight:600}
 .toast .btn{margin-left:12px;background:var(--pencil);color:#2a2000;border-color:transparent;padding:.3em .7em}
+.diag{display:grid;gap:6px;margin-bottom:12px}
+.diag-ligne{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.diag-ico{width:1.4em;text-align:center;font-weight:800}
+.diag-ligne.ok .diag-ico{color:var(--ok)}
+.diag-ligne.ko .diag-ico{color:var(--danger)}
+.diag-verdict{font-weight:600;color:var(--text)!important}
+.diag-verdict.ok{color:var(--ok)!important}
+.diag-verdict.ko{color:var(--danger)!important}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);background:var(--ink);color:var(--on-ink);padding:10px 16px;border-radius:12px;z-index:11000;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:calc(100% - 32px)}
 </style>
 </head>
@@ -384,6 +392,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
       <button class="btn primary" id="btnRejoindre">📱 Rejoindre un tableau</button>
+      <button class="btn" id="btnTesterDirect" style="background:var(--ink-2);color:var(--on-ink);border-color:transparent">🩺 Tester le direct</button>
       <div class="etat" id="etat"><span class="pastille"></span><span id="etatTxt">Enregistré sur cet appareil</span></div>
       </div>
     </div>
@@ -1363,6 +1372,9 @@ const Direct = {
       if (this.role === 'invite') toast('Connecté au tableau ' + this.code + '.');
     });
     conn.on('data', d => this.recevoir(d, conn));
+    conn.on('iceStateChanged', etat => {
+      if (etat === 'failed' && this.role === 'invite') { clearTimeout(this.attente); this.arreter(false); this.echec("La liaison directe entre les deux appareils est bloquée par l'un des réseaux (pare-feu ou filtrage)."); }
+    });
     const perdu = () => {
       this.conns = this.conns.filter(c => c !== conn); this.maj();
       if (this.role === 'invite' && this.peer) { toast('La connexion avec le tableau est coupée.'); this.arreter(false); }
@@ -1372,11 +1384,12 @@ const Direct = {
   erreur(e) {
     const m = {
       'peer-unavailable': 'Aucun tableau ne correspond à ce code. Vérifiez le code affiché sur le tableau.',
-      'network': 'Le direct demande une connexion Internet sur les deux appareils.',
+      'network': "Impossible de joindre le service de mise en relation (0.peerjs.com) : la connexion Internet est absente ou filtrée sur cet appareil.",
       'server-error': 'Le service de direct ne répond pas. Réessayez dans un instant.',
       'browser-incompatible': "Ce navigateur ne permet pas le direct. Essayez Chrome, Edge ou Safari à jour."
     }[e.type] || 'Le direct a rencontré un problème (' + e.type + ').';
     if (e.type === 'unavailable-id' && this.role === 'hote') { this.arreter(false); this.heberger(); return; }
+    if (['network', 'server-error', 'socket-error', 'socket-closed', 'browser-incompatible'].includes(e.type)) { this.arreter(false); this.echec(m); return; }
     toast(m);
     if (this.role === 'invite' || !this.conns.length) this.arreter(false);
   },
@@ -1398,8 +1411,20 @@ const Direct = {
     this.role = 'invite'; this.code = code;
     toast('Connexion au tableau ' + code + '…');
     this.peer = new Peer(this.options);
-    this.peer.on('open', () => this.brancher(this.peer.connect(this.prefixe + code, { reliable: true })));
+    this.peer.on('open', () => {
+      const conn = this.peer.connect(this.prefixe + code, { reliable: true }); this.brancher(conn);
+      clearTimeout(this.attente);
+      this.attente = setTimeout(() => {
+        if (conn.open || this.role !== 'invite') return;
+        this.arreter(false); this.echec("Le tableau a été trouvé, mais la liaison entre les deux appareils n'aboutit pas.");
+      }, 20000);
+    });
     this.peer.on('error', e => this.erreur(e));
+  },
+  echec(message) {
+    const v = fenetre([h('h3', {}, 'Le direct ne fonctionne pas'), h('p', {}, message),
+      h('p', {}, 'Le test de connexion indique ce qui est bloqué, sur chaque appareil.'),
+      h('div', { class: 'rangee' }, h('button', { class: 'btn', onclick: () => v.remove() }, 'Fermer'), h('button', { class: 'btn primary', onclick: () => { v.remove(); Diagnostic.ouvrir(); } }, '🩺 Tester la connexion'))]);
   },
   arreter(prevenir) {
     Tele.arreterMicro(true);
@@ -1420,6 +1445,7 @@ const Direct = {
   },
   remplirBoite() {
     const bx = this.boite.querySelector('.boite'); bx.innerHTML = '';
+    setTimeout(() => bx.append(h('div', { class: 'rangee', style: 'margin-top:10px;justify-content:flex-start' }, h('button', { class: 'btn ghost small', onclick: () => { this.boite.remove(); Diagnostic.ouvrir(); } }, '🩺 Tester la connexion de cet appareil'))), 0);
     const fermerB = h('button', { class: 'btn primary', onclick: () => this.boite.remove() }, 'Fermer');
     if (this.role === 'invite') {
       bx.append(h('h3', {}, 'Vous pilotez le tableau ' + this.code), h('p', {}, 'Tout ce que vous faites ici apparaît en direct sur le tableau, et inversement.'),
@@ -1637,6 +1663,69 @@ const Tele = {
     return h('section', { class: 'tele-carte' }, h('h3', {}, t.ico + ' ' + (w.titre || t.nom)), corps);
   }
 };
+/* =========================================================
+   Test de connexion du direct : dit précisément ce qui est bloqué sur cet appareil
+   ========================================================= */
+const Diagnostic = {
+  async candidats(cfg) {
+    return new Promise(resolve => {
+      let pc, fini = false; const types = new Set();
+      const fin = () => { if (fini) return; fini = true; clearTimeout(to); try { pc && pc.close(); } catch { } resolve(types); };
+      const to = setTimeout(fin, 8000);
+      try { pc = new RTCPeerConnection(cfg); } catch { fin(); return; }
+      pc.createDataChannel('test');
+      pc.onicecandidate = e => { if (!e.candidate) return fin(); const m = / typ (\w+)/.exec(e.candidate.candidate); if (m) types.add(m[1]); };
+      pc.createOffer().then(o => pc.setLocalDescription(o)).catch(fin);
+    });
+  },
+  async serveur() {
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 8000);
+      const r = await fetch('https://0.peerjs.com/peerjs/id?ts=' + Date.now() + Math.random(), { signal: ctl.signal, cache: 'no-store' });
+      clearTimeout(t); return r.ok;
+    } catch { return false; }
+  },
+  canal() {
+    return new Promise(resolve => {
+      let ws, fini = false; const r = Math.random().toString(36).slice(2, 12);
+      const fin = ok => { if (fini) return; fini = true; clearTimeout(to); try { ws && ws.close(); } catch { } resolve(ok); };
+      const to = setTimeout(() => fin(false), 8000);
+      try { ws = new WebSocket(`wss://0.peerjs.com/peerjs?key=peerjs&id=test-${r}&token=${r}&version=1.5.4`); } catch { fin(false); return; }
+      ws.onopen = () => fin(true); ws.onerror = () => fin(false);
+    });
+  },
+  ouvrir() {
+    const etapes = [
+      ['internet', 'Connexion Internet'],
+      ['serveur', 'Service de mise en relation (0.peerjs.com)'],
+      ['canal', 'Canal en temps réel (WebSocket)'],
+      ['stun', 'Liaison directe entre appareils (STUN)'],
+      ['relais', 'Relais de secours (TURN)']];
+    const lignes = Object.fromEntries(etapes.map(([k, t]) => [k, h('div', { class: 'diag-ligne' }, h('span', { class: 'diag-ico' }, '…'), h('span', {}, t))]));
+    const verdict = h('p', { class: 'diag-verdict' }, 'Test en cours (environ 20 secondes)…');
+    const v = fenetre([h('h3', {}, 'Test de connexion du direct'), h('p', {}, 'Faites ce test sur les deux appareils : celui du tableau et le téléphone.'),
+      h('div', { class: 'diag' }, etapes.map(([k]) => lignes[k])), verdict,
+      h('div', { class: 'rangee' }, h('button', { class: 'btn primary', onclick: () => v.remove() }, 'Fermer'))]);
+    const noter = (k, ok) => { const l = lignes[k]; l.querySelector('.diag-ico').textContent = ok ? '✓' : '✗'; l.classList.add(ok ? 'ok' : 'ko'); };
+    (async () => {
+      const res = {};
+      res.internet = navigator.onLine; noter('internet', res.internet);
+      res.serveur = await this.serveur(); noter('serveur', res.serveur);
+      res.canal = res.serveur && await this.canal(); noter('canal', res.canal);
+      res.stun = (await this.candidats({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] })).has('srflx'); noter('stun', res.stun);
+      res.relais = (await this.candidats({ iceServers: [{ urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }], iceTransportPolicy: 'relay' })).has('relay'); noter('relais', res.relais);
+      verdict.textContent =
+        !res.internet ? "Cet appareil n'est pas connecté à Internet." :
+        !res.serveur ? "Le service de mise en relation est bloqué sur cet appareil. Si c'est un ordinateur de l'établissement, le filtrage est sans doute installé sur l'ordinateur lui-même (proxy ou pare-feu) : il reste actif même avec le partage de connexion du téléphone. Essayez avec un autre appareil, ou demandez au service informatique d'autoriser 0.peerjs.com." :
+        !res.canal ? "Le service de mise en relation répond, mais son canal en temps réel (WebSocket) est bloqué sur cet appareil, souvent par un proxy ou un filtrage installé sur l'ordinateur. Le direct ne peut pas démarrer depuis cet appareil." :
+        !res.stun && !res.relais ? "La mise en relation fonctionne, mais les liaisons entre appareils sont bloquées sur cet appareil (pare-feu ou proxy). Le direct ne pourra pas fonctionner depuis cet appareil." :
+        !res.relais ? "Liaison directe possible, mais pas de relais de secours : le direct marche si les deux appareils sont sur le même réseau (par exemple l'ordinateur sur le partage de connexion du téléphone qui sert de télécommande), et peut échouer sinon." :
+        "Cet appareil peut faire le direct. Si ça ne marche toujours pas, faites le test sur l'autre appareil.";
+      verdict.classList.add(res.serveur && res.canal && (res.stun || res.relais) ? 'ok' : 'ko');
+    })();
+  }
+};
+$('#btnTesterDirect').onclick = () => Diagnostic.ouvrir();
 $('#btnRejoindre').onclick = async () => { const c = await demander('Code affiché sur le tableau (6 chiffres)', '', 'Rejoindre'); if (c) Direct.rejoindre(c); };
 
 /* =========================================================
