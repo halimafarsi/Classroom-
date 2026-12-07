@@ -369,6 +369,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .rr-compte{font-weight:700;margin-bottom:14px;min-height:1.4em}
 .rr-compte.zero{color:var(--text-dim);font-weight:600}
 .toast .btn{margin-left:12px;background:var(--pencil);color:#2a2000;border-color:transparent;padding:.3em .7em}
+.appareils{display:grid;gap:6px;margin-bottom:12px}
+.appareil{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--surface-2);font-weight:600}
 .rapport{white-space:pre-wrap;font:12px/1.5 var(--mono);background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px;margin:0 0 8px;user-select:text;-webkit-user-select:text}
 .diag{display:grid;gap:6px;margin-bottom:12px}
 .diag-ligne{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
@@ -475,6 +477,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </div>
 
 <script src="lib/peerjs.min.js"></script>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-database-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script src="lib/qrcode.js"></script>
 <script>
 'use strict';
@@ -1283,15 +1289,18 @@ const ICE_DIRECT = [
 ];
 const Direct = {
   peer: null, conns: [], role: null, code: '', applique: false, minute: null, dernier: 0, signature: '', boite: null,
-  actif() { return !!this.peer; },
+  actif() { return !!this.peer || !!this.fb; },
   prefixe: 'tableau-classe-v1-',
   // Serveur PeerJS public par défaut. Relais (TURN) aussi par TCP, pour les réseaux mobiles qui bloquent l'UDP.
   options: { debug: 0, config: { iceServers: ICE_DIRECT } },
   optionsRelais: { debug: 0, config: { iceServers: ICE_DIRECT, iceTransportPolicy: 'relay' } },
-  dispo() { if (window.Peer) return true; toast("Le direct n'a pas pu se charger. Vérifiez que le dossier « lib » est bien à côté de index.html."); return false; },
+  dispo() { if (Relais.dispo() || window.Peer) return true; toast("Le direct n'a pas pu se charger. Vérifiez que le dossier « lib » est bien à côté de index.html."); return false; },
 
   /* --- envoi --- */
-  envoyer(msg, sauf) { this.conns.forEach(c => { if (c !== sauf && c.open) try { c.send(msg); } catch { } }); },
+  envoyer(msg, sauf) {
+    if (this.fb) { if (this.conns.length) Relais.publier(msg); return; }
+    this.conns.forEach(c => { if (c !== sauf && c.open) try { c.send(msg); } catch { } });
+  },
   sig() { const c = courant.cours; return c.id + '|' + c.titre + '|' + c.ecrans.map(e => e.id + ':' + e.nom).join(','); },
   complet() { this.signature = this.sig(); return { t: 'cours', cours: courant.cours, idx: courant.idx }; },
   signaler() {
@@ -1303,15 +1312,15 @@ const Direct = {
       else this.envoyer({ t: 'ecran', coursId: courant.cours.id, idx: courant.idx, ecran: ecran() });
     };
     if (this.minute) return;
-    const attente = Math.max(0, 90 - (Date.now() - this.dernier));
+    const attente = Math.max(0, (this.fb ? 200 : 90) - (Date.now() - this.dernier));
     this.minute = setTimeout(go, attente);
   },
 
   /* --- réception --- */
   recevoir(msg, conn) {
     if (!msg || typeof msg !== 'object') return;
-    if (this.role === 'hote' && msg.t !== 'demande') this.envoyer(msg, conn); // relais vers les autres appareils
-    if (msg.t === 'demande') { if (courant.cours) conn.send(this.complet()); return; }
+    if (this.role === 'hote' && msg.t !== 'demande' && !this.fb) this.envoyer(msg, conn); // relais vers les autres appareils
+    if (msg.t === 'demande') { if (courant.cours && (!this.fb || this.role === 'hote')) conn.send(this.complet()); return; }
     if (msg.t === 'fin') { toast('Le tableau a arrêté le direct.'); this.arreter(false); return; }
     if (msg.t === 'db') { const el = scene.querySelector(`.w[data-id="${msg.id}"]`); if (el && el._distant) el._distant(msg.v); return; }
     this.applique = true;
@@ -1414,6 +1423,13 @@ const Direct = {
     catch { this.reseau = 'refusé'; }
   },
   async heberger() {
+    if (Relais.dispo()) {
+      if (this.preparation || this.actif()) return;
+      this.preparation = true; this.fb = true; this.role = 'hote'; this.maj();
+      try { await Relais.heberger(); this.code = Relais.salle; }
+      catch (e) { this.preparation = false; this.arreter(false); this.echec(Relais.messageErreur(e)); return; }
+      this.preparation = false; this.maj(); return;
+    }
     if (!this.dispo() || this.preparation) return;
     this.preparation = true; await this.preparerReseau(); this.preparation = false;
     if (this.peer) return;
@@ -1427,6 +1443,15 @@ const Direct = {
   },
   // Essai 1 : liaison directe (ou relais si besoin). Essai 2, si le 1 échoue : uniquement par le relais.
   async rejoindre(code, numero = 1) {
+    if (Relais.dispo()) {
+      code = String(code).toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!/^[A-Z2-9]{8}$/.test(code)) { toast('Le code a 8 caractères (lettres et chiffres), comme affiché sur le tableau.'); return; }
+      if (this.actif()) this.arreter(false);
+      this.fb = true; this.role = 'invite'; this.code = code; this.maj();
+      try { await Relais.rejoindre(code); }
+      catch (e) { this.arreter(false); this.echec(Relais.messageErreur(e)); }
+      return;
+    }
     code = String(code).replace(/\D/g, '');
     if (code.length !== 6) { toast('Le code a 6 chiffres.'); return; }
     if (!this.dispo()) return;
@@ -1483,6 +1508,7 @@ const Direct = {
   arreter(prevenir) {
     Tele.arreterMicro(true);
     if (prevenir && this.role === 'hote') this.envoyer({ t: 'fin' });
+    if (this.fb) { Relais.quitter(this.role); this.fb = false; this.nb = 0; }
     const p = this.peer; this.peer = null; this.role = null;
     this.conns.forEach(c => { try { c.close(); } catch { } }); this.conns = [];
     setTimeout(() => { try { p && p.destroy(); } catch { } }, 300);
@@ -1491,9 +1517,9 @@ const Direct = {
 
   /* --- interface --- */
   maj() {
-    const b = $('#btnDirect'), t = $('#directTxt'), n = this.conns.length;
+    const b = $('#btnDirect'), t = $('#directTxt'), n = this.fb && this.role === 'hote' ? (this.nb || 0) : this.conns.length;
     b.classList.toggle('live', n > 0);
-    t.textContent = !this.peer ? 'Direct' : this.role === 'invite' ? (n ? 'Connecté' : 'Connexion…') : n ? `En direct · ${n}` : 'En attente…';
+    t.textContent = !this.actif() ? 'Direct' : this.fb && this.role === 'invite' && !n ? 'En attente…' : this.role === 'invite' ? (n ? 'Connecté' : 'Connexion…') : n ? `En direct · ${n}` : 'En attente…';
     if (this.boite && document.body.contains(this.boite)) this.remplirBoite();
     Tele.maj();
   },
@@ -1507,24 +1533,170 @@ const Direct = {
           h('button', { class: 'btn', onclick: () => { this.boite.remove(); Tele.ouvrir(); } }, '🎮 Télécommande'), fermerB));
       return;
     }
-    if (!this.peer) {
+    if (!this.actif()) {
       bx.append(h('h3', {}, 'Piloter ce tableau depuis un autre appareil'),
         h('p', {}, "Affichez ce cours au tableau, puis contrôlez-le depuis votre téléphone ou votre tablette : minuteur, tirage au sort, changement d'écran… Les deux appareils doivent être connectés à Internet."),
         h('div', { class: 'rangee' }, h('button', { class: 'btn', onclick: () => this.boite.remove() }, 'Annuler'), h('button', { class: 'btn primary', onclick: () => this.heberger() }, '📡 Démarrer le direct')));
       return;
     }
-    const n = this.conns.length, pret = this.peer.open;
+    const n = this.fb ? (this.nb || 0) : this.conns.length, pret = this.fb ? !!this.code && !this.preparation : this.peer.open;
     const lien = location.protocol.startsWith('http') ? location.origin + location.pathname + '?direct=' + this.code : '';
     bx.append(h('h3', {}, 'Direct activé'),
       h('p', {}, "Sur l'autre appareil, ouvrez Tableau de Classe, touchez « Rejoindre un tableau » et tapez ce code" + (lien ? ', ou scannez le QR code.' : '.')),
-      h('div', { class: 'code-direct' }, pret ? this.code.slice(0, 3) + ' ' + this.code.slice(3) : '··· ···'));
+      h('div', { class: 'code-direct' }, !pret ? '···· ····' : this.code.length === 8 ? this.code.slice(0, 4) + ' ' + this.code.slice(4) : this.code.slice(0, 3) + ' ' + this.code.slice(3)),
+      this.fb ? h('p', { class: 'aide', style: 'text-align:center' }, '🔒 Chaque appareil doit être accepté ici avant de pouvoir piloter le tableau.') : null);
     if (lien && pret && window.qrcode) { try { const q = qrcode(0, 'M'); q.addData(lien); q.make(); bx.append(h('div', { class: 'qr', html: q.createSvgTag(5, 2) })); } catch { } }
     bx.append(h('div', { class: 'direct-etat', style: `color:${n ? 'var(--ok)' : 'var(--text-dim)'}` }, !pret ? 'Préparation…' : n ? `✓ ${n} appareil${n > 1 ? 's' : ''} connecté${n > 1 ? 's' : ''}` : 'En attente d\'un appareil…'),
+      this.fb && Relais.presents.length ? h('div', { class: 'appareils' }, Relais.presents.map(uid => h('div', { class: 'appareil' }, h('span', {}, '📱 ' + (Relais.appareils[uid] || 'Appareil')),
+        h('button', { class: 'btn small danger', onclick: () => Relais.exclure(uid) }, 'Déconnecter')))) : null,
       h('div', { class: 'rangee' }, h('button', { class: 'btn danger', onclick: () => { this.arreter(true); this.boite.remove(); } }, 'Arrêter le direct'), fermerB));
   },
   ouvrirBoite() { this.boite = fenetre([]); this.remplirBoite(); }
 };
 $('#btnDirect').onclick = () => Direct.ouvrirBoite();
+
+/* =========================================================
+   Relais Firebase : le direct passe par la base de données (HTTPS), sans liaison directe entre appareils.
+   Sécurité : connexion anonyme obligatoire, salle au code aléatoire de 8 caractères, chaque appareil doit être
+   accepté sur le tableau, règles de la base qui réservent lecture et écriture au tableau et aux appareils acceptés,
+   salle effacée à l'arrêt du direct.
+   ========================================================= */
+const RELAIS_CONN = { open: true, send: m => Relais.publier(m) };
+const Relais = {
+  app: null, auth: null, db: null, uid: null, salle: null, ref: null, ecoutes: [], imgs: {}, presents: [], appareils: {}, demandesVues: new Set(),
+  dispo() { return !!(window.FIREBASE_CONFIG && window.firebase); },
+  async init() {
+    if (!this.app) {
+      this.app = firebase.initializeApp(window.FIREBASE_CONFIG, 'tableau');
+      this.auth = this.app.auth(); this.db = this.app.database();
+      if (window.FIREBASE_EMULATEUR) { this.auth.useEmulator('http://127.0.0.1:9099', { disableWarnings: true }); this.db.useEmulator('127.0.0.1', 9000); }
+    }
+    if (!this.auth.currentUser) await this.auth.signInAnonymously();
+    this.uid = this.auth.currentUser.uid;
+  },
+  nouveauCode() { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; return [...crypto.getRandomValues(new Uint8Array(8))].map(x => A[x % 32]).join(''); },
+  appareil() {
+    const u = navigator.userAgent;
+    const sys = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? (/Mobile/.test(u) ? 'Téléphone Android' : 'Tablette Android') : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'PC Windows' : 'Appareil';
+    const nav = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : 'navigateur';
+    return sys + ' · ' + nav;
+  },
+  ecouter(ref, ev, cb, err) { ref.on(ev, cb, err); this.ecoutes.push([ref, ev, cb]); },
+  messageErreur(e) {
+    const c = String(e && (e.code || e.message) || e);
+    if (/admin-restricted|operation-not-allowed/.test(c)) return "La connexion anonyme n'est pas activée dans Firebase (Authentication → Méthode de connexion → Anonyme).";
+    if (/PERMISSION_DENIED|permission/i.test(c)) return Direct.role === 'invite' ? 'Aucun tableau ne correspond à ce code, ou le direct a été arrêté sur le tableau.' : 'La base Firebase refuse la connexion : vérifiez que les règles de sécurité ont bien été publiées.';
+    if (/network|unavailable|timeout/i.test(c)) return 'Impossible de joindre Firebase : vérifiez la connexion Internet de cet appareil.';
+    return 'Le direct a rencontré un problème : ' + c;
+  },
+  avecDelai(p, ms = 15000) { return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]); },
+
+  /* Tableau */
+  async heberger() {
+    await this.avecDelai(this.init());
+    try { const ancien = localStorage.getItem('tc-salle'); if (ancien) this.db.ref('salles/' + ancien).remove().catch(() => { }); } catch { }
+    this.salle = this.nouveauCode(); this.ref = this.db.ref('salles/' + this.salle);
+    await this.avecDelai(this.ref.set({ hote: this.uid, cree: firebase.database.ServerValue.TIMESTAMP }));
+    try { localStorage.setItem('tc-salle', this.salle); } catch { }
+    this.presents = []; this.appareils = {}; this.demandesVues = new Set(); this.imgs = {};
+    this.ecouter(this.ref.child('demandes'), 'child_added', snap => {
+      const d = snap.val() || {}; this.appareils[snap.key] = d.appareil;
+      if (!d.etat && !this.demandesVues.has(snap.key)) { this.demandesVues.add(snap.key); this.demanderAccord(snap.key, d.appareil); }
+    });
+    this.ecouter(this.ref.child('presence'), 'value', snap => {
+      const avant = this.presents.length; this.presents = Object.keys(snap.val() || {});
+      Direct.nb = this.presents.length; Direct.conns = this.presents.length ? [RELAIS_CONN] : [];
+      if (this.presents.length > avant && courant.cours) Direct.envoyer(Direct.complet());
+      Direct.maj();
+    });
+    this.ecouterMessages();
+  },
+  demanderAccord(uid, appareil) {
+    const repondre = async ok => {
+      v.remove();
+      if (!this.ref) return;
+      const maj = { ['demandes/' + uid + '/etat']: ok ? 'accepte' : 'refuse' }; if (ok) maj['membres/' + uid] = true;
+      try { await this.ref.update(maj); toast(ok ? 'Appareil accepté.' : 'Appareil refusé.'); } catch (e) { toast(this.messageErreur(e)); }
+    };
+    const v = fenetre([h('h3', {}, '🔒 Un appareil veut piloter le tableau'),
+      h('p', {}, h('b', {}, appareil || 'Appareil inconnu'), ' demande à se connecter. Acceptez seulement si c\'est votre appareil.'),
+      h('div', { class: 'rangee' }, h('button', { class: 'btn danger', onclick: () => repondre(false) }, 'Refuser'), h('button', { class: 'btn primary', onclick: () => repondre(true) }, 'Accepter'))]);
+  },
+  async exclure(uid) {
+    if (!this.ref) return;
+    try { await this.ref.update({ ['membres/' + uid]: null, ['presence/' + uid]: null, ['demandes/' + uid + '/etat']: 'refuse' }); toast('Appareil déconnecté.'); } catch (e) { toast(this.messageErreur(e)); }
+  },
+
+  /* Télécommande */
+  async rejoindre(code) {
+    await this.avecDelai(this.init());
+    this.salle = code; this.ref = this.db.ref('salles/' + code); this.imgs = {};
+    const dem = this.ref.child('demandes/' + this.uid);
+    try { await this.avecDelai(dem.remove()); } catch { }
+    await this.avecDelai(dem.set({ appareil: this.appareil(), t: firebase.database.ServerValue.TIMESTAMP }));
+    toast('Demande envoyée : acceptez-la sur le tableau.');
+    this.ecouter(dem.child('etat'), 'value', snap => {
+      const e = snap.val();
+      if (e === 'accepte' && !this.dedans) this.entrer();
+      if (e === 'refuse') { const etait = this.dedans; Direct.arreter(false); Direct.echec(etait ? 'Le tableau a déconnecté cet appareil.' : 'Le tableau a refusé la connexion.'); }
+    });
+  },
+  entrer() {
+    this.dedans = true;
+    this.ecouterMessages();
+    const p = this.ref.child('presence/' + this.uid); p.onDisconnect().remove(); p.set(true).catch(() => { });
+    Direct.conns = [RELAIS_CONN]; Direct.maj();
+    this.publier({ t: 'demande' });
+    toast('Connecté au tableau ' + this.salle + '.');
+  },
+
+  /* Messages (texte JSON, effacés au bout de 30 s) */
+  ecouterMessages() {
+    const msgs = this.ref.child('messages'), debut = msgs.push().key;
+    this.ecouter(msgs.orderByKey().startAt(debut), 'child_added', snap => {
+      const v = snap.val(); if (!v || v.de === this.uid) return;
+      let m; try { m = JSON.parse(v.m); } catch { return; }
+      if (!this.resoudre(m)) { this.publier({ t: 'demande' }); return; }
+      Direct.recevoir(m, RELAIS_CONN);
+    }, () => { if (Direct.fb) { const r = Direct.role; Direct.arreter(false); if (r === 'invite') Direct.echec('La connexion avec le tableau est terminée.'); } });
+  },
+  publier(msg) {
+    if (!this.ref) return;
+    const r = this.ref.child('messages').push();
+    r.set({ de: this.uid, m: this.alleger(msg), t: firebase.database.ServerValue.TIMESTAMP }).then(() => setTimeout(() => r.remove().catch(() => { }), 30000)).catch(() => { });
+  },
+  // N'envoie pas de nouveau les images déjà envoyées (« __meme__ »), pour garder le direct rapide
+  alleger(msg) {
+    const c = JSON.parse(JSON.stringify(msg));
+    const voir = (cle, src) => { if (typeof src !== 'string' || !src.startsWith('data:')) return src; if (this.imgs[cle] === src) return '__meme__'; this.imgs[cle] = src; return src; };
+    const parcourir = (e, noter) => {
+      if (e.fond && e.fond.type === 'img') { const v = voir('fond:' + e.id, e.fond.v); if (!noter) e.fond.v = v; }
+      e.widgets.forEach(w => { const k = w.type === 'image' ? 'src' : w.type === 'dessin' ? 'img' : null; if (k) { const v = voir(w.type + ':' + w.id, w.data[k]); if (!noter) w.data[k] = v; } });
+    };
+    if (c.t === 'cours') { this.imgs = {}; c.cours.ecrans.forEach(e => parcourir(e, true)); }
+    if (c.t === 'ecran') parcourir(c.ecran, false);
+    return JSON.stringify(c);
+  },
+  resoudre(m) {
+    if (m.t === 'cours') { this.imgs = {}; return true; }
+    if (m.t !== 'ecran' || !courant.cours) return true;
+    const loc = courant.cours.ecrans.find(e => e.id === m.ecran.id), tous = courant.cours.ecrans.flatMap(e => e.widgets);
+    if (m.ecran.fond && m.ecran.fond.v === '__meme__') { if (loc && loc.fond && loc.fond.v) m.ecran.fond.v = loc.fond.v; else return false; }
+    for (const w of m.ecran.widgets) {
+      const k = w.type === 'image' ? 'src' : w.type === 'dessin' ? 'img' : null;
+      if (k && w.data[k] === '__meme__') { const o = tous.find(x => x.id === w.id); if (o && o.data[k]) w.data[k] = o.data[k]; else return false; }
+    }
+    return true;
+  },
+
+  quitter(role) {
+    this.ecoutes.forEach(([ref, ev, cb]) => { try { ref.off(ev, cb); } catch { } }); this.ecoutes = [];
+    const ref = this.ref, uid = this.uid; this.ref = null; this.dedans = false; this.presents = [];
+    if (!ref) return;
+    if (role === 'hote') { setTimeout(() => ref.remove().catch(() => { }), 800); try { localStorage.removeItem('tc-salle'); } catch { } }
+    else { ref.child('presence/' + uid).remove().catch(() => { }); ref.child('demandes/' + uid).remove().catch(() => { }); }
+  }
+};
 
 /* =========================================================
    Télécommande : gros boutons pour piloter le tableau depuis un téléphone
@@ -1780,7 +1952,7 @@ const Diagnostic = {
   }
 };
 $('#btnTesterDirect').onclick = () => Diagnostic.ouvrir();
-$('#btnRejoindre').onclick = async () => { const c = await demander('Code affiché sur le tableau (6 chiffres)', '', 'Rejoindre'); if (c) Direct.rejoindre(c); };
+$('#btnRejoindre').onclick = async () => { const c = await demander('Code affiché sur le tableau', '', 'Rejoindre'); if (c) Direct.rejoindre(c); };
 
 /* =========================================================
    Séquences (collège) : fiches de préparation reliées aux cours

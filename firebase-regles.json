@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "salles": {
+      "$salle": {
+        ".read": "auth != null && (data.child('hote').val() === auth.uid || data.child('membres/' + auth.uid).val() === true)",
+        ".write": "auth != null && (data.child('hote').val() === auth.uid || (!data.exists() && newData.child('hote').val() === auth.uid))",
+        ".validate": "$salle.matches(/^[A-Z2-9]{8}$/)",
+        "hote": { ".validate": "newData.isString()" },
+        "cree": { ".validate": "newData.isNumber()" },
+        "membres": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "demandes": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('hote').exists() && (!data.exists() || !newData.exists())",
+            ".validate": "newData.hasChildren(['appareil', 't'])",
+            "appareil": { ".validate": "newData.isString() && newData.val().length <= 80" },
+            "t": { ".validate": "newData.isNumber()" },
+            "etat": { ".validate": "newData.val() === 'accepte' || newData.val() === 'refuse'" },
+            "$autre": { ".validate": false }
+          }
+        },
+        "presence": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && data.parent().parent().child('membres/' + auth.uid).val() === true",
+            ".validate": "newData.val() === true"
+          }
+        },
+        "messages": {
+          "$m": {
+            ".write": "auth != null && data.parent().parent().child('membres/' + auth.uid).val() === true && (newData.exists() ? (!data.exists() && newData.child('de').val() === auth.uid) : data.child('de').val() === auth.uid)",
+            ".validate": "newData.hasChildren(['de', 'm'])"
+          }
+        },
+        "$autre": { ".validate": false }
+      }
+    }
+  }
+}
