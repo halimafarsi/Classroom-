@@ -255,6 +255,10 @@ body.presente .flottant{display:flex}
 .tele-ligne .btn{min-width:48px;min-height:46px;justify-content:center}
 .tele-ligne input[type=checkbox]{width:28px;height:28px;accent-color:var(--chalk)}
 .tele-ligne.fait span{text-decoration:line-through;color:var(--text-dim)}
+#tele .tele-texte{min-height:120px;max-height:45vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);font-size:1.1rem;line-height:1.4;outline:none;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+#tele .tele-texte:focus{border-color:var(--chalk);box-shadow:0 0 0 2px var(--chalk)}
+#tele .tele-texte:empty::before{content:"Écrivez ici…";color:var(--text-dim)}
+.tele-style{min-width:52px;min-height:50px;justify-content:center;font-size:1.15rem}
 #tele textarea{width:100%;min-height:120px;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--surface-2);font-size:1.05rem;resize:vertical}
 .tele-petit{font-size:.95rem;color:var(--text-dim);display:grid;gap:4px}
 
@@ -689,8 +693,8 @@ const T = {
       appl();
       ed.addEventListener('input', () => { d.html = ed.innerHTML; modifie(); });
       // Mémorise la sélection dans ce texte (sur tablette, toucher un bouton la ferait perdre)
-      let plage = null;
-      const suivre = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) plage = s.getRangeAt(0).cloneRange(); };
+      let plage = null, toucheBarre = 0; // toucheBarre : un bouton de la barre vient d'être touché (garder la sélection)
+      const suivre = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) plage = s.getRangeAt(0).cloneRange(); else if (Date.now() - toucheBarre > 800) plage = null; };
       document.addEventListener('selectionchange', suivre);
       const selection = () => plage && !plage.collapsed && ed.contains(plage.commonAncestorContainer);
       const appliquer = (cmd, val) => {
@@ -714,6 +718,7 @@ const T = {
             d.couleur = i; b.querySelectorAll('.pastille-c').forEach(x => x.classList.remove('on')); e.currentTarget.classList.add('on'); appl(); modifie();
           } }))
       );
+      barre.addEventListener('pointerdown', () => { toucheBarre = Date.now(); }, true);
       b.append(ed, barre);
       return () => document.removeEventListener('selectionchange', suivre);
     }
@@ -1776,7 +1781,7 @@ const Tele = {
   },
   maj() {
     if (!this.ouvert()) return;
-    const a = document.activeElement; if (a && this.el.contains(a) && a.matches('textarea,input[type=text]')) return;
+    const a = document.activeElement; if (a && this.el.contains(a) && (a.matches('textarea,input[type=text]') || a.isContentEditable)) return;
     this.rendre();
   },
   rafraichirScene(w) {
@@ -1787,6 +1792,7 @@ const Tele = {
   agir(w, fn) { fn(w.data); modifie(); this.rafraichirScene(w); this.rendre(); },
   changerEcran(k) { const i = courant.idx + k; if (i < 0 || i >= courant.cours.ecrans.length) return; courant.idx = i; rendreOnglets(); rendreScene(); this.rendre(); },
   rendre() {
+    (this.nettoyages || []).forEach(f => f()); this.nettoyages = [];
     if (!courant.cours) { this.fermer(); return; }
     const y = this.el.scrollTop; this.ticks = []; this.el.innerHTML = '';
     const c = courant.cours, e = ecran(), co = Direct.conns.length > 0;
@@ -1884,14 +1890,39 @@ const Tele = {
         break;
       }
       case 'texte': {
-        const tmp = h('div', { html: nettoyerHTML(d.html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n') });
-        const ta = h('textarea', { 'aria-label': 'Texte affiché au tableau' }); ta.value = tmp.textContent.replace(/\n+$/, '');
-        ta.oninput = () => { d.html = esc(ta.value).replace(/\n/g, '<br>'); modifie(); this.rafraichirScene(w); };
-        ta.style.color = d.couleur ? COULEURS_TXT[d.couleur] : '';
+        // Éditeur avec mise en forme : gras, italique, souligné et couleur des mots sélectionnés
+        const ed = h('div', { class: 'tele-texte', contenteditable: 'true', spellcheck: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': 'Texte affiché au tableau' });
+        ed.innerHTML = nettoyerHTML(d.html);
+        ed.style.color = d.couleur ? COULEURS_TXT[d.couleur] : '';
+        ed.style.textAlign = d.align || 'left';
+        const envoyer = () => { d.html = nettoyerHTML(ed.innerHTML); modifie(); this.rafraichirScene(w); };
+        ed.addEventListener('input', envoyer);
+        let plage = null, toucheBarre = 0;
+        const suivre = () => { const s = getSelection(); if (s.rangeCount && ed.contains(s.anchorNode)) plage = s.getRangeAt(0).cloneRange(); else if (Date.now() - toucheBarre > 800) plage = null; };
+        document.addEventListener('selectionchange', suivre);
+        this.nettoyages.push(() => document.removeEventListener('selectionchange', suivre));
+        const selection = () => plage && !plage.collapsed && ed.contains(plage.commonAncestorContainer);
+        const appliquer = (cmd, val) => {
+          ed.focus(); if (plage) { const s = getSelection(); s.removeAllRanges(); s.addRange(plage); }
+          document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val);
+          envoyer(); suivre();
+        };
+        const garder = e => e.preventDefault();
+        const style = (titre, cmd, contenu) => h('button', { class: 'btn tele-style', title: titre, 'aria-label': titre, onmousedown: garder, onclick: () => appliquer(cmd) }, contenu);
         const noms = ['Noir', 'Rouge', 'Vert', 'Bleu', 'Violet', 'Orange'];
-        corps = [ta,
-          h('div', { class: 'tele-rang', role: 'group', 'aria-label': 'Couleur du texte' }, COULEURS_TXT.map((c, i) => h('button', { class: 'tele-couleur' + ((d.couleur || 0) === i ? ' on' : ''), style: `background:${i ? c : 'var(--text)'}`, 'aria-label': 'Texte ' + noms[i].toLowerCase(), title: noms[i], onclick: A(d => { d.couleur = i; }) }))),
-          h('span', { class: 'aide' }, 'Ce que vous écrivez et la couleur choisie apparaissent au tableau. Si vous modifiez le texte ici, la mise en forme des mots (gras, italique, souligné, couleurs) est retirée.')];
+        corps = [ed,
+          h('div', { class: 'tele-rang', role: 'group', 'aria-label': 'Mise en forme' },
+            style('Gras', 'bold', h('b', {}, 'G')),
+            style('Italique', 'italic', h('i', { style: 'font-family:Georgia,serif' }, 'I')),
+            style('Souligné', 'underline', h('u', {}, 'S')),
+            h('button', { class: 'btn tele-style', title: 'Plus petit', 'aria-label': 'Texte plus petit au tableau', onclick: A(d => { d.taille = Math.max(2, (d.taille || 6) - 1); }) }, 'A−'),
+            h('button', { class: 'btn tele-style', title: 'Plus grand', 'aria-label': 'Texte plus grand au tableau', onclick: A(d => { d.taille = Math.min(30, (d.taille || 6) + 1); }) }, 'A+'),
+            h('button', { class: 'btn tele-style', title: 'Alignement', 'aria-label': 'Changer l\'alignement', onclick: A(d => { d.align = { left: 'center', center: 'right', right: 'left' }[d.align || 'left']; }) }, '≡')),
+          h('div', { class: 'tele-rang', role: 'group', 'aria-label': 'Couleur' }, COULEURS_TXT.map((c, i) => h('button', {
+            class: 'tele-couleur' + ((d.couleur || 0) === i ? ' on' : ''), style: `background:${i ? c : 'var(--text)'}`, 'aria-label': 'Couleur ' + noms[i].toLowerCase(), title: noms[i], onmousedown: garder,
+            onclick: () => { if (selection()) appliquer('foreColor', c); else this.agir(w, d => { d.couleur = i; }); } }))),
+          h('span', { class: 'aide' }, 'Sélectionnez des mots, puis touchez G, I, S ou une couleur. Sans sélection, la couleur change tout le texte. Tout apparaît aussitôt au tableau.')];
+        corps.slice(1, 3).forEach(r => r.addEventListener('pointerdown', () => { toucheBarre = Date.now(); }, true));
         break;
       }
       case 'sonometre': {
