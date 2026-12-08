@@ -3,8 +3,8 @@
   "short_name": "Tableau",
   "start_url": "./index.html",
   "display": "standalone",
-  "background_color": "#1b1d3a",
-  "theme_color": "#1b1d3a",
+  "background_color": "#1f2933",
+  "theme_color": "#1f2933",
   "lang": "fr",
   "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
 }
