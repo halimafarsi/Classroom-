@@ -766,6 +766,49 @@ const ICONE_OUTIL = { texte: 'type', minuteur: 'hourglass', chrono: 'timer', hor
 const svgIcone = nom => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nom] || ''}</svg>`;
 function icone(nom, cls = 'ico') { return h('span', { class: cls, 'aria-hidden': 'true', html: svgIcone(nom) }); }
 function remplirIcones(racine = document) { racine.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = svgIcone(el.dataset.ico); el.setAttribute('aria-hidden', 'true'); }); }
+// Copie vers l'ENT, un mail, un traitement de texte : une mise en forme simple que ces éditeurs gardent
+// (gras <b>, italique <i>, souligné <u>, couleur, paragraphes, listes, liens), sans les styles propres au tableau.
+function htmlPourCopie(html, couleur) {
+  const src = document.createElement('div'); src.innerHTML = nettoyerHTML(html);
+  const sortie = document.createElement('div');
+  const BLOCS = ['div', 'p', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'tr'];
+  const conv = (n, parent) => {
+    for (const c of [...n.childNodes]) {
+      if (c.nodeType === 3) { parent.append(c.nodeValue); continue; }
+      if (c.nodeType !== 1) continue;
+      const tag = c.tagName.toLowerCase();
+      if (tag === 'br') { parent.append(document.createElement('br')); continue; }
+      let cible = parent;
+      const ajouter = (t, style) => { const e = document.createElement(t); if (style) e.setAttribute('style', style); cible.append(e); cible = e; };
+      if (BLOCS.includes(tag)) ajouter(/^h[1-4]$/.test(tag) ? tag : 'p');
+      else if (tag === 'ul' || tag === 'ol' || tag === 'li') ajouter(tag);
+      const st = c.style;
+      if (tag === 'b' || tag === 'strong' || /^(bold|bolder|[6-9]00)$/.test(st.fontWeight)) ajouter('b');
+      if (tag === 'i' || tag === 'em' || st.fontStyle === 'italic') ajouter('i');
+      if (tag === 'u' || /underline/.test(st.textDecorationLine || st.textDecoration || '')) ajouter('u');
+      const col = st.color || (tag === 'font' && c.getAttribute('color'));
+      if (col) ajouter('span', 'color:' + col);
+      if (tag === 'a' && c.getAttribute('href')) { ajouter('a'); cible.setAttribute('href', c.getAttribute('href')); }
+      conv(c, cible);
+      if (tag === 'td' || tag === 'th') cible.append(' ');
+    }
+  };
+  conv(src, sortie);
+  return couleur ? `<div style="color:${couleur}">${sortie.innerHTML}</div>` : sortie.innerHTML;
+}
+async function copierRiche(html, texte) {
+  try {
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) {
+      await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([texte], { type: 'text/plain' }) })]);
+      return true;
+    }
+  } catch { }
+  const f = e => { e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', texte); e.preventDefault(); };
+  document.addEventListener('copy', f); let ok = false;
+  try { ok = document.execCommand('copy'); } catch { }
+  document.removeEventListener('copy', f); return ok;
+}
+const texteDe = html => { const d = document.createElement('div'); d.innerHTML = html.replace(/<br\s*\/?>/gi, '\n').replace(/<\/(p|div|h[1-4]|li)>/gi, '\n'); return d.textContent.replace(/\n{3,}/g, '\n\n').trim(); };
 // Dé dessiné : 9 cases, les points allumés selon la valeur
 const POINTS_DE = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 function faceDe(v, roule) { return h('span', { class: 'de' + (roule ? ' roule' : ''), role: 'img', 'aria-label': 'Dé : ' + v }, [...Array(9)].map((_, i) => h('i', { class: POINTS_DE[v].includes(i) ? 'on' : '' }))); }
@@ -798,7 +841,7 @@ const T = {
       const selection = () => plage && !plage.collapsed && ed.contains(plage.commonAncestorContainer);
       const appliquer = (cmd, val) => {
         ed.focus(); if (plage) { const s = getSelection(); s.removeAllRanges(); s.addRange(plage); }
-        document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val);
+        document.execCommand('styleWithCSS', false, cmd === 'foreColor'); document.execCommand(cmd, false, val);
         d.html = ed.innerHTML; modifie(); suivre();
       };
       const garder = e => e.preventDefault();
@@ -818,6 +861,21 @@ const T = {
           } }))
       );
       barre.addEventListener('pointerdown', () => { toucheBarre = Date.now(); }, true);
+      // Ctrl+C : la sélection est copiée avec une mise en forme simple (avec le style des mots autour)
+      ed.addEventListener('copy', e => {
+        const sel = getSelection(); if (!sel.rangeCount || sel.isCollapsed || !e.clipboardData) return;
+        const rg = sel.getRangeAt(0); let frag = document.createElement('div'); frag.append(rg.cloneContents());
+        for (let n = rg.commonAncestorContainer; n && n !== ed; n = n.parentNode) {
+          if (n.nodeType === 1 && !['DIV', 'P'].includes(n.tagName)) { const enveloppe = n.cloneNode(false); enveloppe.append(...frag.childNodes); frag = document.createElement('div'); frag.append(enveloppe); }
+        }
+        const html = htmlPourCopie(frag.innerHTML, d.couleur ? COULEURS_TXT[d.couleur] : null);
+        e.clipboardData.setData('text/html', html); e.clipboardData.setData('text/plain', sel.toString()); e.preventDefault();
+      });
+      barre.insertBefore(h('button', { class: 'btn small', title: "Copier tout le texte avec sa mise en forme (ENT, mail…)", 'aria-label': 'Copier le texte', onclick: async () => {
+        const html = htmlPourCopie(d.html, d.couleur ? COULEURS_TXT[d.couleur] : null);
+        const ok = await copierRiche(html, texteDe(d.html));
+        toast(ok ? "Texte copié avec sa mise en forme : collez-le dans l'ENT (Ctrl+V)." : 'La copie a échoué : sélectionnez le texte puis Ctrl+C.');
+      } }, icone('copy')), barre.querySelector('.pastille-c'));
       b.append(ed, barre);
       return () => document.removeEventListener('selectionchange', suivre);
     }
@@ -2004,7 +2062,7 @@ const Tele = {
         const selection = () => plage && !plage.collapsed && ed.contains(plage.commonAncestorContainer);
         const appliquer = (cmd, val) => {
           ed.focus(); if (plage) { const s = getSelection(); s.removeAllRanges(); s.addRange(plage); }
-          document.execCommand('styleWithCSS', false, true); document.execCommand(cmd, false, val);
+          document.execCommand('styleWithCSS', false, cmd === 'foreColor'); document.execCommand(cmd, false, val);
           envoyer(); suivre();
         };
         const garder = e => e.preventDefault();
