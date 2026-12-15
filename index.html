@@ -769,32 +769,47 @@ function remplirIcones(racine = document) { racine.querySelectorAll('[data-ico]'
 // Copie vers l'ENT, un mail, un traitement de texte : une mise en forme simple que ces éditeurs gardent
 // (gras <b>, italique <i>, souligné <u>, couleur, paragraphes, listes, liens), sans les styles propres au tableau.
 function htmlPourCopie(html, couleur) {
+  // Couleur en hexadécimal (#c8453a) : le format que les éditeurs des ENT acceptent le plus souvent
+  const hex = c => {
+    if (!c) return null;
+    const m = String(c).match(/rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i);
+    if (m) return '#' + [m[1], m[2], m[3]].map(n => (+n).toString(16).padStart(2, '0')).join('');
+    if (/^#[0-9a-f]{3}$/i.test(c)) return '#' + c.slice(1).split('').map(x => x + x).join('');
+    return /^#[0-9a-f]{6}$/i.test(c) ? c.toLowerCase() : null;
+  };
+  // Couleur presque noire = couleur par défaut de l'ENT : inutile de l'écrire
+  const fonce = h => { const n = parseInt(h.slice(1), 16); return (0.2126 * (n >> 16) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) < 60; };
   const src = document.createElement('div'); src.innerHTML = nettoyerHTML(html);
   const sortie = document.createElement('div');
   const BLOCS = ['div', 'p', 'h1', 'h2', 'h3', 'h4', 'blockquote', 'tr'];
-  const conv = (n, parent) => {
+  // Le texte coloré porte sa couleur lui-même, sous deux formes : <font color> et <span style="color">
+  const texte = (parent, t, coul) => {
+    if (!coul || fonce(coul) || !t.trim()) { parent.append(t); return; }
+    const f = document.createElement('font'); f.setAttribute('color', coul);
+    const sp = document.createElement('span'); sp.setAttribute('style', 'color: ' + coul + ';'); sp.append(t);
+    f.append(sp); parent.append(f);
+  };
+  const conv = (n, parent, coul) => {
     for (const c of [...n.childNodes]) {
-      if (c.nodeType === 3) { parent.append(c.nodeValue); continue; }
+      if (c.nodeType === 3) { texte(parent, c.nodeValue, coul); continue; }
       if (c.nodeType !== 1) continue;
       const tag = c.tagName.toLowerCase();
       if (tag === 'br') { parent.append(document.createElement('br')); continue; }
       let cible = parent;
-      const ajouter = (t, style) => { const e = document.createElement(t); if (style) e.setAttribute('style', style); cible.append(e); cible = e; };
+      const ajouter = t => { const e = document.createElement(t); cible.append(e); cible = e; };
       if (BLOCS.includes(tag)) ajouter(/^h[1-4]$/.test(tag) ? tag : 'p');
       else if (tag === 'ul' || tag === 'ol' || tag === 'li') ajouter(tag);
       const st = c.style;
       if (tag === 'b' || tag === 'strong' || /^(bold|bolder|[6-9]00)$/.test(st.fontWeight)) ajouter('b');
       if (tag === 'i' || tag === 'em' || st.fontStyle === 'italic') ajouter('i');
       if (tag === 'u' || /underline/.test(st.textDecorationLine || st.textDecoration || '')) ajouter('u');
-      const col = st.color || (tag === 'font' && c.getAttribute('color'));
-      if (col) ajouter('span', 'color:' + col);
       if (tag === 'a' && c.getAttribute('href')) { ajouter('a'); cible.setAttribute('href', c.getAttribute('href')); }
-      conv(c, cible);
+      conv(c, cible, hex(st.color || (tag === 'font' && c.getAttribute('color'))) || coul);
       if (tag === 'td' || tag === 'th') cible.append(' ');
     }
   };
-  conv(src, sortie);
-  return couleur ? `<div style="color:${couleur}">${sortie.innerHTML}</div>` : sortie.innerHTML;
+  conv(src, sortie, hex(couleur));
+  return sortie.innerHTML;
 }
 async function copierRiche(html, texte) {
   try {
