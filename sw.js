@@ -1,5 +1,5 @@
 // Garde le site disponible hors ligne une fois ouvert une première fois.
-const CACHE = 'tableau-classe-v25';
+const CACHE = 'tableau-classe-v26';
 const FICHIERS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './lib/peerjs.min.js', './lib/qrcode.js', './exemple/estacion1.jpg', './exemple/estacion2.jpg', './exemple/estacion3.jpg', './firebase-config.js', './lib/firebase-app-compat.js', './lib/firebase-auth-compat.js', './lib/firebase-database-compat.js', './fonts/nunito-latin-wght-normal.woff2', './fonts/nunito-latin-wght-italic.woff2'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

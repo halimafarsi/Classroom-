@@ -471,6 +471,44 @@ body{font-family:var(--font)}
 .tele-carte h3 .ico svg{width:19px;height:19px}
 .tele-choix .ico svg{width:1.5rem;height:1.5rem}
 .tele-choix.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.mcer-grille{display:grid;grid-template-columns:minmax(150px,auto) 1fr;gap:6px 12px;align-items:center}
+.mcer-nom{font-weight:700;font-size:.9rem}
+@media (max-width:640px){.mcer-grille{grid-template-columns:1fr}}
+.prog-onglets{display:flex;gap:6px;flex-wrap:wrap}
+.prog-resume{display:flex;gap:8px;flex-wrap:wrap}
+.prog-defile{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+.prog-tab{border-collapse:collapse;width:100%;font-size:.9rem;background:var(--surface)}
+.prog-tab th,.prog-tab td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.prog-tab tbody th{font-weight:400;min-width:240px}
+.prog-tab tbody th .w-act{display:inline-grid;vertical-align:middle}
+.prog-tab thead th{position:sticky;top:0;background:var(--surface-2);font-size:.82rem;vertical-align:bottom}
+.prog-seq{min-width:96px;max-width:140px}
+.prog-seq>span:not(.prog-etat){display:block;font-weight:600;margin:2px 0}
+.lien-seq{border:0;background:none;color:var(--accent);font-weight:800;padding:0;text-decoration:underline}
+.prog-groupe th{background:var(--surface-2);font-weight:800!important;font-size:.85rem;text-transform:uppercase;letter-spacing:.04em;color:var(--text-dim)}
+.prog-case{text-align:center!important}
+.prog-coche{width:30px;height:30px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);display:inline-grid;place-items:center;color:#fff}
+.prog-coche.on{background:var(--accent);border-color:var(--accent)}
+.prog-coche.on.prevu{background:transparent;color:var(--accent)}
+.prog-coche.on.cours{background:#8aa6c1;border-color:#8aa6c1}
+.prog-coche:disabled{opacity:.75;cursor:default}
+.prog-etat{display:inline-block;border-radius:999px;padding:2px 9px;font-size:.78rem;font-weight:700;white-space:nowrap;border:1px solid var(--line);color:var(--text-dim)}
+.prog-etat.vu{background:var(--accent);border-color:var(--accent);color:#fff}
+.prog-etat.cours{background:#dfe7ef;border-color:#8aa6c1;color:#1f2933}
+.prog-etat.prevu{border-color:var(--accent);color:var(--accent)}
+.prog-etat.non{border-style:dashed}
+@media print{.prog-coche{border:1px solid #999!important;color:#000!important;background:none!important}.prog-etat{border:1px solid #999!important;color:#000!important;background:none!important}.prog-tab{font-size:9pt}}
+.w-cadre{flex:1;min-height:0;width:100%;border:0;display:block;background:var(--surface)}
+.w-noir{background:#000}
+.diario{display:flex;flex-direction:column;gap:14px}
+.diario-grupo{border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;background:var(--surface-2)}
+.diario-tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.diario-tete input{font-weight:800;font-size:1.05rem;border:1px solid var(--line);border-radius:10px;padding:6px 10px;background:var(--surface);min-width:0;flex:1 1 160px}
+.diario-sesion{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.diario-sesion h4{margin:0;font-size:.95rem;display:flex;align-items:center;gap:8px}
+.lexico-acum{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:8px 10px;font-size:.92rem}
+.consigne-tf{background:var(--surface-2);border-radius:12px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:.95rem}
+.consigne-tf b{color:var(--accent)}
 .tele-des{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;--n:1}
 .tele-des .de{width:60px}
 </style>
@@ -495,7 +533,7 @@ body{font-family:var(--font)}
 
   <main class="wrap">
     <section class="bloc">
-      <h2>Mes séquences <span class="aide" style="text-transform:none;letter-spacing:0">Fiches de préparation, séance par séance</span></h2>
+      <h2>Mes séquences <span class="aide" style="text-transform:none;letter-spacing:0">Fiches de préparation, séance par séance</span> <button class="btn small" id="btnProgression" style="margin-left:auto;text-transform:none;letter-spacing:0"><span class="ico" data-ico="list-checks"></span> Progression annuelle</button></h2>
       <div class="grille" id="listeSeq"></div>
     </section>
 
@@ -738,7 +776,7 @@ async function sauver() {
 const sauverVite = () => { if (minuteSauve) { clearTimeout(minuteSauve); minuteSauve = null; sauver(); } };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sauverVite(); });
 window.addEventListener('pagehide', sauverVite);
-const paquet = () => ({ app: 'tableau-classe', version: 2, exporte: new Date().toISOString(), cours: S.cours, bibliotheque: S.bibliotheque, sequences: S.sequences });
+const paquet = () => ({ app: 'tableau-classe', version: 2, exporte: new Date().toISOString(), cours: S.cours, bibliotheque: S.bibliotheque, sequences: S.sequences, objectifsPerso: S.objectifsPerso || {} });
 
 function fusionner(data) {
   if (!data || (!Array.isArray(data.cours) && !Array.isArray(data.sequences))) throw new Error('format');
@@ -753,6 +791,10 @@ function fusionner(data) {
   fus(S.cours, data.cours, n => n ? ajout++ : maj++);
   fus(S.sequences, data.sequences, () => seq++);
   for (const b of data.bibliotheque || []) if (!S.bibliotheque.some(x => x.id === b.id)) S.bibliotheque.push(b);
+  if (data.objectifsPerso && typeof data.objectifsPerso === 'object') {
+    S.objectifsPerso = S.objectifsPerso || {};
+    for (const [n, l] of Object.entries(data.objectifsPerso)) if (Array.isArray(l)) S.objectifsPerso[n] = [...new Set([...(S.objectifsPerso[n] || []), ...l.filter(x => typeof x === 'string')])];
+  }
   return { ajout, maj, seq };
 }
 
@@ -760,9 +802,9 @@ function fusionner(data) {
    Types d'outils
    ========================================================= */
 /* Icônes dessinées (jeu Lucide, licence ISC), affichées en traits arrondis */
-const ICONES = {"type": "<polyline points=\"4 7 4 4 20 4 20 7\" /> <line x1=\"9\" x2=\"15\" y1=\"20\" y2=\"20\" /> <line x1=\"12\" x2=\"12\" y1=\"4\" y2=\"20\" />", "hourglass": "<path d=\"M5 22h14\" /> <path d=\"M5 2h14\" /> <path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\" /> <path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\" />", "timer": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polyline points=\"12 6 12 12 16 14\" />", "shuffle": "<path d=\"M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22\" /> <path d=\"m18 2 4 4-4 4\" /> <path d=\"M2 6h1.9c1.5 0 2.9.9 3.6 2.2\" /> <path d=\"M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8\" /> <path d=\"m18 14 4 4-4 4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "hand": "<path d=\"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\" /> <path d=\"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\" /> <path d=\"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\" /> <path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\" />", "dice-5": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\" /> <path d=\"M16 8h.01\" /> <path d=\"M8 8h.01\" /> <path d=\"M8 16h.01\" /> <path d=\"M16 16h.01\" /> <path d=\"M12 12h.01\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "list-checks": "<path d=\"m3 17 2 2 4-4\" /> <path d=\"m3 7 2 2 4-4\" /> <path d=\"M13 6h8\" /> <path d=\"M13 12h8\" /> <path d=\"M13 18h8\" />", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" /> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" />", "brush": "<path d=\"m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08\" /> <path d=\"M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z\" />", "audio-lines": "<path d=\"M2 10v3\" /> <path d=\"M6 6v11\" /> <path d=\"M10 3v18\" /> <path d=\"M14 8v7\" /> <path d=\"M18 5v13\" /> <path d=\"M22 10v3\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\" />", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />", "palette": "<circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\" /> <path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\" />", "radio": "<path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\" /> <path d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" /> <path d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\" /> <path d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\" />", "arrow-left": "<path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "smartphone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />", "activity": "<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <polyline points=\"7 10 12 15 17 10\" /> <line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\" />", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <polyline points=\"17 8 12 3 7 8\" /> <line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /> <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "share-2": "<circle cx=\"18\" cy=\"5\" r=\"3\" /> <circle cx=\"6\" cy=\"12\" r=\"3\" /> <circle cx=\"18\" cy=\"19\" r=\"3\" /> <line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /> <line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" />", "printer": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\" /> <path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\" /> <rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "library": "<path d=\"m16 6 4 14\" /> <path d=\"M12 6v14\" /> <path d=\"M8 8v12\" /> <path d=\"M4 4v16\" />", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />", "feu": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"4\"/><circle cx=\"12\" cy=\"7\" r=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/><circle cx=\"12\" cy=\"17\" r=\"1.5\"/>", "volume-x": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\" /> <line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\" />", "message-circle": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />", "ear": "<path d=\"M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0\" /> <path d=\"M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4\" />", "backpack": "<path d=\"M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\" /> <path d=\"M8 10h8\" /> <path d=\"M8 18h8\" /> <path d=\"M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6\" /> <path d=\"M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2\" />", "groupe3": "<circle cx=\"12\" cy=\"7\" r=\"3\"/><circle cx=\"5\" cy=\"9\" r=\"2.4\"/><circle cx=\"19\" cy=\"9\" r=\"2.4\"/><path d=\"M7 21v-2a5 5 0 0 1 10 0v2\"/><path d=\"M1 20v-1a4 4 0 0 1 5-3.9\"/><path d=\"M23 20v-1a4 4 0 0 0-5-3.9\"/>"};
+const ICONES = {"type": "<polyline points=\"4 7 4 4 20 4 20 7\" /> <line x1=\"9\" x2=\"15\" y1=\"20\" y2=\"20\" /> <line x1=\"12\" x2=\"12\" y1=\"4\" y2=\"20\" />", "hourglass": "<path d=\"M5 22h14\" /> <path d=\"M5 2h14\" /> <path d=\"M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22\" /> <path d=\"M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2\" />", "timer": "<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\" /> <line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\" /> <circle cx=\"12\" cy=\"14\" r=\"8\" />", "clock": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <polyline points=\"12 6 12 12 16 14\" />", "shuffle": "<path d=\"M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22\" /> <path d=\"m18 2 4 4-4 4\" /> <path d=\"M2 6h1.9c1.5 0 2.9.9 3.6 2.2\" /> <path d=\"M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8\" /> <path d=\"m18 14 4 4-4 4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <path d=\"M16 3.13a4 4 0 0 1 0 7.75\" />", "hand": "<path d=\"M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2\" /> <path d=\"M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2\" /> <path d=\"M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8\" /> <path d=\"M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15\" />", "dice-5": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\" /> <path d=\"M16 8h.01\" /> <path d=\"M8 8h.01\" /> <path d=\"M8 16h.01\" /> <path d=\"M16 16h.01\" /> <path d=\"M12 12h.01\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "list-checks": "<path d=\"m3 17 2 2 4-4\" /> <path d=\"m3 7 2 2 4-4\" /> <path d=\"M13 6h8\" /> <path d=\"M13 12h8\" /> <path d=\"M13 18h8\" />", "image": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" ry=\"2\" /> <circle cx=\"9\" cy=\"9\" r=\"2\" /> <path d=\"m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21\" />", "brush": "<path d=\"m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08\" /> <path d=\"M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z\" />", "audio-lines": "<path d=\"M2 10v3\" /> <path d=\"M6 6v11\" /> <path d=\"M10 3v18\" /> <path d=\"M14 8v7\" /> <path d=\"M18 5v13\" /> <path d=\"M22 10v3\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\" />", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "search": "<circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />", "palette": "<circle cx=\"13.5\" cy=\"6.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"17.5\" cy=\"10.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"8.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" /> <circle cx=\"6.5\" cy=\"12.5\" r=\".5\" fill=\"currentColor\" /> <path d=\"M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z\" />", "radio": "<path d=\"M4.9 19.1C1 15.2 1 8.8 4.9 4.9\" /> <path d=\"M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" /> <path d=\"M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5\" /> <path d=\"M19.1 4.9C23 8.8 23 15.1 19.1 19\" />", "arrow-left": "<path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" />", "play": "<polygon points=\"6 3 20 12 6 21 6 3\" />", "smartphone": "<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\" /> <path d=\"M12 18h.01\" />", "activity": "<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />", "download": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <polyline points=\"7 10 12 15 17 10\" /> <line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\" />", "upload": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <polyline points=\"17 8 12 3 7 8\" /> <line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\" />", "link": "<path d=\"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71\" /> <path d=\"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71\" />", "share-2": "<circle cx=\"18\" cy=\"5\" r=\"3\" /> <circle cx=\"6\" cy=\"12\" r=\"3\" /> <circle cx=\"18\" cy=\"19\" r=\"3\" /> <line x1=\"8.59\" x2=\"15.42\" y1=\"13.51\" y2=\"17.49\" /> <line x1=\"15.41\" x2=\"8.59\" y1=\"6.51\" y2=\"10.49\" />", "printer": "<path d=\"M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2\" /> <path d=\"M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6\" /> <rect x=\"6\" y=\"14\" width=\"12\" height=\"8\" rx=\"1\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "library": "<path d=\"m16 6 4 14\" /> <path d=\"M12 6v14\" /> <path d=\"M8 8v12\" /> <path d=\"M4 4v16\" />", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\" /> <path d=\"M20 3v4\" /> <path d=\"M22 5h-4\" /> <path d=\"M4 17v2\" /> <path d=\"M5 18H3\" />", "feu": "<rect x=\"7\" y=\"2\" width=\"10\" height=\"20\" rx=\"4\"/><circle cx=\"12\" cy=\"7\" r=\"1.5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/><circle cx=\"12\" cy=\"17\" r=\"1.5\"/>", "volume-x": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\" /> <line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\" />", "message-circle": "<path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\" />", "user": "<path d=\"M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2\" /> <circle cx=\"12\" cy=\"7\" r=\"4\" />", "ear": "<path d=\"M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0\" /> <path d=\"M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4\" />", "backpack": "<path d=\"M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z\" /> <path d=\"M8 10h8\" /> <path d=\"M8 18h8\" /> <path d=\"M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6\" /> <path d=\"M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2\" />", "groupe3": "<circle cx=\"12\" cy=\"7\" r=\"3\"/><circle cx=\"5\" cy=\"9\" r=\"2.4\"/><circle cx=\"19\" cy=\"9\" r=\"2.4\"/><path d=\"M7 21v-2a5 5 0 0 1 10 0v2\"/><path d=\"M1 20v-1a4 4 0 0 1 5-3.9\"/><path d=\"M23 20v-1a4 4 0 0 0-5-3.9\"/>", "link-2": "<path d=\"M9 17H7A5 5 0 0 1 7 7h2\" /> <path d=\"M15 7h2a5 5 0 1 1 0 10h-2\" /> <line x1=\"8\" x2=\"16\" y1=\"12\" y2=\"12\" />", "file-text": "<path d=\"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z\" /> <path d=\"M14 2v4a2 2 0 0 0 2 2h4\" /> <path d=\"M10 9H8\" /> <path d=\"M16 13H8\" /> <path d=\"M16 17H8\" />", "notebook-pen": "<path d=\"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4\" /> <path d=\"M2 6h4\" /> <path d=\"M2 10h4\" /> <path d=\"M2 14h4\" /> <path d=\"M2 18h4\" /> <path d=\"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />"};
 const ICONE_CONSIGNE = { silence: 'volume-x', chuchoter: 'message-circle', seul: 'user', binome: 'users', groupe: 'groupe3', main: 'hand', ecoute: 'ear', range: 'backpack' };
-const ICONE_OUTIL = { texte: 'type', minuteur: 'hourglass', chrono: 'timer', horloge: 'clock', noms: 'shuffle', groupes: 'users', consignes: 'hand', feu: 'feu', des: 'dice-5', sondage: 'chart-column', liste: 'list-checks', image: 'image', dessin: 'brush', sonometre: 'audio-lines' };
+const ICONE_OUTIL = { lien: 'link-2', fichier: 'file-text', texte: 'type', minuteur: 'hourglass', chrono: 'timer', horloge: 'clock', noms: 'shuffle', groupes: 'users', consignes: 'hand', feu: 'feu', des: 'dice-5', sondage: 'chart-column', liste: 'list-checks', image: 'image', dessin: 'brush', sonometre: 'audio-lines' };
 const svgIcone = nom => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nom] || ''}</svg>`;
 function icone(nom, cls = 'ico') { return h('span', { class: cls, 'aria-hidden': 'true', html: svgIcone(nom) }); }
 function remplirIcones(racine = document) { racine.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = svgIcone(el.dataset.ico); el.setAttribute('aria-hidden', 'true'); }); }
@@ -839,7 +881,86 @@ const CONSIGNES_ES = { silence: 'Silencio', chuchoter: 'Hablamos bajito', seul: 
 const langue = () => (courant.cours && courant.cours.langue) || S.prefLangue || 'fr';
 const consigne = k => [CONSIGNES[k][0], langue() === 'es' ? CONSIGNES_ES[k] : CONSIGNES[k][1]];
 
+// Lien collé → lecteur intégré (YouTube, Vimeo, Dailymotion, Google Drive/Docs), image, vidéo, son ou page web
+function analyserLien(u) {
+  let x; try { x = new URL(String(u).trim()); } catch { return null; }
+  if (!/^https?:$/.test(x.protocol)) return null;
+  const hote = x.hostname.replace(/^(www|m)\./, ''), p = x.pathname; let id, m;
+  if (hote === 'youtu.be') id = p.slice(1).split('/')[0];
+  else if (/(^|\.)youtube\.com$/.test(hote)) id = x.searchParams.get('v') || (p.match(/^\/(?:shorts|embed|live)\/([\w-]+)/) || [])[1];
+  if (id) { const t = parseInt(x.searchParams.get('t') || x.searchParams.get('start') || '0', 10); return { type: 'iframe', src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0${t ? '&start=' + t : ''}` }; }
+  if (hote === 'vimeo.com' && (m = p.match(/^\/(\d+)/))) return { type: 'iframe', src: `https://player.vimeo.com/video/${m[1]}` };
+  if (/(^|\.)dailymotion\.com$/.test(hote) && (m = p.match(/^\/video\/([a-z0-9]+)/i))) return { type: 'iframe', src: `https://www.dailymotion.com/embed/video/${m[1]}` };
+  if (hote === 'dai.ly') return { type: 'iframe', src: `https://www.dailymotion.com/embed/video/${encodeURIComponent(p.slice(1))}` };
+  if (hote === 'drive.google.com' && (m = p.match(/\/file\/d\/([\w-]+)/))) return { type: 'iframe', src: `https://drive.google.com/file/d/${m[1]}/preview` };
+  if (hote === 'docs.google.com' && (m = p.match(/^\/(document|presentation|spreadsheets)\/d\/([\w-]+)/))) return { type: 'iframe', src: `https://docs.google.com/${m[1]}/d/${m[2]}/preview` };
+  const ext = (p.split('.').pop() || '').toLowerCase();
+  if (/^(jpe?g|png|gif|webp|svg|avif)$/.test(ext)) return { type: 'image', src: x.href };
+  if (/^(mp4|webm|ogv|mov)$/.test(ext)) return { type: 'video', src: x.href };
+  if (/^(mp3|ogg|oga|wav|m4a|aac)$/.test(ext)) return { type: 'audio', src: x.href };
+  return { type: 'iframe', src: x.href, generique: true };
+}
+// Documents ouverts depuis l'appareil : gardés seulement le temps de la séance (rien n'est enregistré)
+const FICHIERS_LOCAUX = new Map();
+function lecteur(type, src) {
+  if (type === 'image') return h('div', { class: 'w-img', style: `background-image:url("${String(src).replace(/"/g, '%22')}");background-size:contain` });
+  if (type === 'video') return h('video', { class: 'w-cadre w-noir', src, controls: true, preload: 'metadata', playsinline: true });
+  if (type === 'audio') return h('div', { class: 'centre' }, h('audio', { src, controls: true, preload: 'metadata', style: 'width:90%' }));
+  return h('iframe', { class: 'w-cadre', src, title: 'Document', loading: 'lazy', allow: 'autoplay; fullscreen; picture-in-picture; encrypted-media', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' });
+}
 const T = {
+  lien: {
+    nom: 'Lien / vidéo', ico: '🔗', w: 46, h: 54, data: () => ({ url: '' }),
+    rendu(b, w) {
+      const d = w.data;
+      const demanderLien = async () => { const u = await demander('Collez le lien (YouTube, Vimeo, Dailymotion, Google Drive, image, page web…)', d.url || '', 'Afficher'); if (u === null) return; if (u && !analyserLien(u)) { toast('Ce lien ne commence pas par https:// : copiez-le depuis la barre d\'adresse.'); return; } d.url = u; modifie(); dessiner(); };
+      const dessiner = () => {
+        b.innerHTML = '';
+        const m = d.url && analyserLien(d.url);
+        if (!m) {
+          b.append(h('div', { class: 'centre', style: 'flex-direction:column;gap:10px' }, h('div', { class: 'aide' }, 'Vidéo YouTube, Vimeo ou Dailymotion, document Google Drive, image ou page web : le tableau ne stocke que le lien.'),
+            h('button', { class: 'btn primary', onclick: demanderLien }, icone('link-2'), ' Coller un lien')));
+          return;
+        }
+        if (m.generique) { const f = lecteur('iframe', m.src); f.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-popups allow-presentation allow-forms'); b.append(f); }
+        else b.append(lecteur(m.type, m.src));
+        b.append(h('div', { class: 'mini-barre i-barre' },
+          h('a', { class: 'btn small', href: d.url, target: '_blank', rel: 'noopener noreferrer' }, icone('link-2'), ' Ouvrir'),
+          h('button', { class: 'btn small', onclick: demanderLien }, 'Changer le lien'),
+          m.generique ? h('span', { class: 'aide' }, 'Rien ne s\'affiche ? Ce site refuse d\'être intégré : utilisez « Ouvrir ».') : null));
+      };
+      dessiner();
+    }
+  },
+  fichier: {
+    nom: "Document de l'appareil", ico: '📄', w: 46, h: 58, data: () => ({ nom: '', type: '' }),
+    rendu(b, w) {
+      const d = w.data;
+      const choisir = () => {
+        const inp = h('input', { type: 'file', accept: 'application/pdf,image/*,video/*,audio/*' });
+        inp.onchange = () => {
+          const f = inp.files[0]; if (!f) return;
+          const ancien = FICHIERS_LOCAUX.get(w.id); if (ancien) URL.revokeObjectURL(ancien.url);
+          FICHIERS_LOCAUX.set(w.id, { url: URL.createObjectURL(f), type: f.type, nom: f.name });
+          d.nom = f.name; d.type = f.type; modifie(); dessiner();
+        };
+        inp.click();
+      };
+      const dessiner = () => {
+        b.innerHTML = '';
+        const f = FICHIERS_LOCAUX.get(w.id);
+        if (!f) {
+          b.append(h('div', { class: 'centre', style: 'flex-direction:column;gap:10px' },
+            h('div', { class: 'aide' }, d.nom ? `« ${d.nom} » n'est pas enregistré dans le tableau : ouvrez-le à nouveau depuis cet appareil.` : 'PDF, image, vidéo ou son de cet appareil, projeté sans être enregistré dans le tableau.'),
+            h('button', { class: 'btn primary', onclick: choisir }, icone('file-text'), d.nom ? ' Ouvrir à nouveau' : ' Choisir un fichier')));
+          return;
+        }
+        const type = /pdf/.test(f.type) ? 'iframe' : /^image\//.test(f.type) ? 'image' : /^video\//.test(f.type) ? 'video' : /^audio\//.test(f.type) ? 'audio' : 'iframe';
+        b.append(lecteur(type, f.url), h('div', { class: 'mini-barre i-barre' }, h('span', { class: 'aide', style: 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, f.nom), h('button', { class: 'btn small', onclick: choisir }, 'Changer')));
+      };
+      dessiner();
+    }
+  },
   texte: {
     nom: 'Texte', ico: '📝', w: 34, h: 26, data: () => ({ html: '', taille: 6, couleur: 0, align: 'left' }),
     rendu(b, w) {
@@ -1086,7 +1207,8 @@ const T = {
         b.innerHTML = '';
         if (!d.src) {
           b.append(h('div', { class: 'centre', style: 'flex-direction:column;gap:8px' }, h('div', { class: 'aide' }, 'Photo, schéma, document scanné…'),
-            h('button', { class: 'btn primary', onclick: async () => { const s = await choisirImage(); if (s) { d.src = s; modifie(); dessiner(); } } }, '📷 Choisir une image')));
+            h('button', { class: 'btn primary', onclick: async () => { const s = await choisirImage(); if (s) { d.src = s; modifie(); dessiner(); } } }, '📷 Choisir une image'),
+            h('button', { class: 'btn', onclick: async () => { const u = await demander("Lien de l'image (https://…)", '', 'Afficher'); const m = u && analyserLien(u); if (u && (!m || m.type !== 'image')) { toast("Ce lien ne mène pas directement à une image (.jpg, .png…). Utilisez l'outil « Lien / vidéo »."); return; } if (m) { d.src = m.src; modifie(); dessiner(); } } }, icone('link-2'), ' Image par lien')));
           return;
         }
         b.append(h('div', { class: 'w-img', style: `background-image:url("${d.src}");background-size:${d.ajust}` }),
@@ -1354,7 +1476,8 @@ function elementLib(it, inserer) {
 async function creerCours() {
   const t = await demander('Titre du nouveau cours', 'Cours du ' + new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }), 'Créer');
   if (!t) return;
-  const c = { id: uid(), titre: t, ecrans: [nouvelEcran()], modifie: Date.now() };
+  const noms = (S.prefLangue === 'es') ? ['1 - Objetivo y documento', '2 - Actividad y corrección', '3 - Síntesis y deberes'] : ['1 - Objectif et document', '2 - Mise en activité et correction', '3 - Synthèse et devoirs'];
+  const c = { id: uid(), titre: t, ecrans: noms.map(n => nouvelEcran(n)), modifie: Date.now() };
   S.cours.push(c); modifie(c); ouvrir(c.id);
 }
 
@@ -2236,12 +2359,41 @@ const COLLEGE = {
     ['', ['Autre']]
   ],
   examens: ['Épreuve écrite de spécialité', 'Grand oral', 'Épreuve anticipée de français (écrit)', 'Épreuve anticipée de français (oral)', 'Épreuve anticipée de mathématiques (1re)', 'Épreuve de philosophie', 'Contrôle continu', 'ECE (évaluation des capacités expérimentales)', 'Épreuve pratique (NSI, SI)', 'CCF (voie professionnelle)', "Chef-d'œuvre (voie professionnelle)"],
+  axes(niveau) {
+    return niveau === '2de'
+      ? ['Axe 1 - Vivre entre générations', 'Axe 2 - Les univers professionnels, le monde du travail', 'Axe 3 - Le village, le quartier, la ville', 'Axe 4 - Représentation de soi et rapport à autrui', 'Axe 5 - Sport et société', 'Axe 6 - La création et le rapport aux arts', 'Axe 7 - Sauver la planète, penser les futurs possibles', 'Axe 8 - Le passé dans le présent']
+      : ['Axe 1 - Identités et échanges', 'Axe 2 - Espace privé et espace public', 'Axe 3 - Art et pouvoir', 'Axe 4 - Citoyenneté et mondes virtuels', 'Axe 5 - Fictions et réalités', 'Axe 6 - Innovations scientifiques et responsabilité', 'Axe 7 - Diversité et inclusion', 'Axe 8 - Territoire et mémoire'];
+  },
+  langueVivante: d => /Anglais|Espagnol|Allemand|Italien|Langue vivante|LLCER/.test(d || ''),
+  // Objectifs du CECRL par activité langagière (niveaux visés : A2-B1 en Seconde, B1-B2 au cycle terminal)
+  mcer(niveau) {
+    const D = {
+      CO: ['Compréhension de l\'oral', { A2: 'Comprendre des expressions courantes et l\'essentiel d\'annonces ou de messages simples', B1: 'Comprendre les points essentiels d\'un document clair sur un sujet familier', B2: 'Comprendre un document long et une argumentation complexe sur un sujet connu' }],
+      CE: ['Compréhension de l\'écrit', { A2: 'Lire des textes courts et simples, trouver une information prévisible', B1: 'Comprendre des textes en langue courante, le récit d\'événements et de sentiments', B2: 'Lire des articles sur des questions contemporaines et des textes littéraires en prose' }],
+      EOC: ['Expression orale en continu', { A2: 'Décrire en termes simples des personnes, des lieux, des expériences', B1: 'Raconter, exposer brièvement des raisons et justifier une opinion', B2: 'S\'exprimer de façon claire et détaillée, développer un point de vue argumenté' }],
+      IO: ['Interaction orale', { A2: 'Échanger simplement des informations sur des sujets familiers', B1: 'Prendre part sans préparation à une conversation sur un sujet familier', B2: 'Participer activement à une discussion, défendre et nuancer ses opinions' }],
+      EE: ['Expression écrite', { A2: 'Écrire des notes, des messages et une lettre personnelle simples', B1: 'Écrire un texte simple et cohérent, raconter une expérience, donner son avis', B2: 'Écrire un texte clair et détaillé, un essai qui argumente pour ou contre' }],
+      MED: ['Médiation', { A2: 'Transmettre l\'essentiel d\'informations simples et prévisibles', B1: 'Résumer et transmettre les informations principales d\'un document', B2: 'Rendre compte de documents, reformuler et expliquer des points de vue' }]
+    };
+    const niv = niveau === '2de' ? ['A2', 'B1'] : ['B1', 'B2'];
+    return Object.entries(D).flatMap(([k, [, t]]) => niv.map(n => [k + ' ' + n, t[n]]));
+  },
+  sigles: { CO: "Compréhension de l'oral", CE: "Compréhension de l'écrit", EOC: 'Expression orale en continu', IO: 'Interaction orale', EE: 'Expression écrite', MED: 'Médiation' },
+  // Référentiel de la progression annuelle d'un niveau : [titre du groupe, [[clé, texte]]]
+  referentiel(niveau) {
+    return [['Axes du programme', this.axes(niveau).map(a => [a, ''])],
+      ['Activités langagières et CECRL', this.mcer(niveau)],
+      ['Mes objectifs (grammaire, culture, méthodologie…)', ((S.objectifsPerso || {})[niveau] || []).map(o => [o, ''])]];
+  },
+  activitesLangagieres: ["Compréhension de l'oral", "Compréhension de l'écrit", 'Expression orale en continu', 'Interaction orale', 'Expression écrite', 'Médiation'],
+  // Les trois phases d'une séance, proposées par défaut
+  phases3: [['1 - Objectif et document', 10, 'Collectif'], ['2 - Mise en activité et correction', 30, 'Binôme'], ['3 - Synthèse, trace écrite et devoirs', 15, 'Collectif']],
   deroulementsTypes(lycee) {
     const college = ['Heure de cours (55 min)', [['Entrée en classe, rituel', 5, 'Collectif'], ['Activité flash, rappel', 5, 'Individuel'], ['Découverte, recherche', 15, 'Binôme'], ['Mise en commun', 10, 'Collectif'], ['Institutionnalisation, trace écrite', 10, 'Collectif'], ['Entraînement', 7, 'Individuel'], ['Bilan, devoirs', 3, 'Collectif']]];
     const cours = ['Cours (55 min)', [['Accueil, objectifs de la séance', 3, 'Collectif'], ['Questions flash, rappels', 7, 'Individuel'], ["Activité d'introduction", 10, 'Binôme'], ['Cours, notions', 15, 'Collectif'], ["Exercices d'application", 15, 'Individuel'], ['Bilan, travail à faire', 5, 'Collectif']]];
     const tp = ['TP / TD (1 h 55)', [['Accueil, consignes, sécurité', 10, 'Collectif'], ['Problématique, hypothèses', 15, 'Groupes'], ['Élaboration du protocole', 15, 'Groupes'], ['Manipulation, mesures', 45, 'Groupes'], ['Exploitation des résultats', 20, 'Binôme'], ['Bilan, conclusion', 10, 'Collectif']]];
     const go = ['Préparation Grand oral (55 min)', [['Rappel des attendus et de la grille', 5, 'Collectif'], ['Travail de la question', 15, 'Individuel'], ['Passages devant la classe (5 min + questions)', 25, 'Collectif'], ['Retours entre pairs, bilan', 10, 'Binôme']]];
-    return lycee ? [cours, tp, go] : [college];
+    return lycee ? [['3 phases (55 min)', this.phases3], cours, tp, go] : [college];
   },
   disciplines: ['Français', 'Mathématiques', 'Histoire-géographie', 'EMC', 'Anglais', 'Espagnol', 'Allemand', 'Italien', 'SVT', 'Physique-chimie', 'Technologie', 'Sciences et technologie (6e)', 'Arts plastiques', 'Éducation musicale', 'EPS', 'Latin', 'Grec', 'Autre'],
   periodes: ['', 'Période 1', 'Période 2', 'Période 3', 'Période 4', 'Période 5', 'Trimestre 1', 'Trimestre 2', 'Trimestre 3', 'Semestre 1', 'Semestre 2'],
@@ -2291,14 +2443,15 @@ const COULEURS_PHASES = ['#1f8a70', '#2c6fbb', '#e08a1e', '#8a4fbf', '#c8453a', 
 
 function nouvelleSequence() {
   return {
-    id: uid(), titre: '', discipline: 'Mathématiques', niveau: '5e', voie: '', serie: '', examens: [], classes: '', periode: '', debut: '', fin: '',
+    id: uid(), titre: '', discipline: 'Espagnol', niveau: '2de', voie: '', serie: '', axe: '', examens: [], classes: '', periode: '', debut: '', fin: '',
     problematique: '', attendus: '', connaissances: '', objectifs: '', prerequis: '',
-    competences: [], domaines: [], parcours: [], tacheFinale: '', evalDiag: '', evalForm: '', evalSomm: '',
+    competences: [], domaines: [], parcours: [], tacheFinale: '', tfQui: '', tfQuoi: '', tfComment: '', tfPourQui: '', tfPourQuoi: '', tfActivites: [],
+    evalDiag: '', evalForm: '', evalSomm: '', progresiones: [], objAnnuels: [],
     differenciation: '', materiel: '', notes: '', seances: [], modifie: Date.now()
   };
 }
 function nouvelleSeance() {
-  return { id: uid(), titre: '', date: '', duree: 55, objectif: '', competences: [], deroulement: [], traceEcrite: '', devoirs: '', differenciation: '', bilan: '', fait: false, coursId: null };
+  return { id: uid(), titre: '', date: '', duree: 55, objectif: '', competences: [], deroulement: COLLEGE.phases3.map(([n, d, m]) => nouvellePhase(n, d, m)), traceEcrite: '', devoirs: '', differenciation: '', bilan: '', fait: false, coursId: null };
 }
 const nouvellePhase = (phase = '', duree = 10, modalite = 'Collectif') => ({ id: uid(), phase, duree, modalite, enseignant: '', eleves: '', materiel: '' });
 const dureeTxt = m => m >= 60 ? Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') : '') : m + ' min';
@@ -2320,7 +2473,7 @@ function puces(obj, cle, liste, o = {}) {
   const zone = h('div', { class: 'puces' });
   const dessiner = () => {
     zone.innerHTML = '';
-    const tout = [...liste.map(x => Array.isArray(x) ? x : [x, x]), ...obj[cle].filter(v => !liste.some(x => (Array.isArray(x) ? x[0] : x) === v)).map(v => [v, v])];
+    const tout = [...liste.map(x => Array.isArray(x) ? x : [x, x]), ...(o.ferme ? [] : obj[cle]).filter(v => !liste.some(x => (Array.isArray(x) ? x[0] : x) === v)).map(v => [v, v])];
     tout.forEach(([v, txt]) => zone.append(h('button', {
       type: 'button', class: 'puce' + (obj[cle].includes(v) ? ' on' : ''), 'aria-pressed': obj[cle].includes(v) ? 'true' : 'false',
       onclick: () => { obj[cle] = obj[cle].includes(v) ? obj[cle].filter(x => x !== v) : [...obj[cle], v]; Seq.modif(); dessiner(); }
@@ -2376,15 +2529,15 @@ const Seq = {
   /* --- Navigation --- */
   vue() { return $('#vueSeq'); },
   ouvrir(id, seanceId = null) {
-    this.courante = this.trouver(id); if (!this.courante) return;
+    this.courante = this.trouver(id); if (!this.courante) return; this.progression = null;
     this.seance = seanceId ? this.courante.seances.find(x => x.id === seanceId) : null;
     $('#accueil').hidden = true; $('#editeur').hidden = true; this.vue().hidden = false;
     this.rendre(); window.scrollTo(0, 0);
   },
-  fermer() { this.courante = this.seance = null; this.vue().hidden = true; this.vue().innerHTML = ''; $('#accueil').hidden = false; rendreAccueil(); },
+  fermer() { this.courante = this.seance = this.progression = null; this.vue().hidden = true; this.vue().innerHTML = ''; $('#accueil').hidden = false; rendreAccueil(); },
   ouvrirSeance(se) { this.seance = se; this.rendre(); window.scrollTo(0, 0); },
 
-  rendre() { const v = this.vue(); v.innerHTML = ''; v.append(this.seance ? this.pageSeance() : this.pageSequence()); },
+  rendre() { const v = this.vue(); v.innerHTML = ''; v.append(this.progression && !this.courante ? this.pageProgression() : this.seance ? this.pageSeance() : this.pageSequence()); },
 
   barre(retour, titre, sous, actions) {
     return h('header', { class: 'seq-barre' }, h('div', { class: 'seq-barre-int' },
@@ -2403,6 +2556,32 @@ const Seq = {
     const dessinerComp = () => { zoneComp.innerHTML = ''; zoneComp.append(puces(s, 'competences', ly ? COLLEGE.competencesLycee(s.discipline) : COLLEGE.competences(s.discipline), { label: 'Compétences travaillées (' + (s.discipline || 'discipline') + ')', libre: 'Ajouter une compétence ou un attendu', vide: 'Ajoutez vos compétences.' })); };
     zoneComp = h('div', { class: 'champ large' }); dessinerComp();
     const cyc = h('span', { class: 'pastille-cycle' }, COLLEGE.cycle(s.niveau));
+    // Axe du programme de langues vivantes (Seconde ou cycle terminal)
+    const zoneAxe = h('div', { class: 'champ' });
+    const dessinerAxe = () => {
+      zoneAxe.innerHTML = '';
+      zoneAxe.hidden = !(COLLEGE.lycee(s.niveau) && COLLEGE.langueVivante(s.discipline));
+      if (zoneAxe.hidden) return;
+      const axes = COLLEGE.axes(s.niveau);
+      const sel = h('select', { id: 'c-axe-' + s.id }, h('option', { value: '' }, '—'), axes.map(a => h('option', { value: a }, a)));
+      if (s.axe && !axes.includes(s.axe)) sel.append(h('option', { value: s.axe }, s.axe));
+      sel.value = s.axe || ''; sel.onchange = () => { s.axe = sel.value; this.modif(); };
+      zoneAxe.append(h('label', { for: sel.id }, s.niveau === '2de' ? 'Axe du programme (Seconde)' : 'Axe du programme (cycle terminal)'), sel);
+    };
+    dessinerAxe();
+    // Consigne de la tâche finale à partir des cinq paramètres (Estaire et Zanón)
+    const zoneConsigne = h('div', { class: 'champ large' });
+    const majConsigne = () => {
+      zoneConsigne.innerHTML = '';
+      const l = this.libellesTache(s);
+      const lignes = [[l.qui, s.tfQui], [l.quoi, s.tfQuoi], [l.comment, s.tfComment], [l.pourQui, s.tfPourQui], [l.pourQuoi, s.tfPourQuoi]].filter(([, v]) => (v || '').trim());
+      if ((s.tfActivites || []).length) lignes.push([l.act, s.tfActivites.map(a => l.noms[a] || a).join(', ')]);
+      if (!lignes.length) { zoneConsigne.append(h('span', { class: 'etiquette' }, 'Consigne pour les élèves (aperçu)'), h('span', { class: 'aide' }, 'Remplissez les cinq paramètres : la consigne se compose ici.')); return; }
+      const grille = h('div', { class: 'consigne-tf' }, lignes.map(([k, v]) => [h('b', {}, k), h('span', {}, v)]).flat());
+      const html = (s.tacheFinale ? `<p><b>${esc(s.tacheFinale)}</b></p>` : '') + lignes.map(([k, v]) => `<p><b>${esc(k)}</b> ${esc(v)}</p>`).join('');
+      zoneConsigne.append(h('span', { class: 'etiquette' }, 'Consigne pour les élèves (aperçu)'), grille,
+        h('div', { class: 'rangee-g' }, h('button', { class: 'btn small', onclick: async () => toast((await copierRiche(html, texteDe(html))) ? 'Consigne copiée : collez-la dans l\'ENT ou un document.' : 'La copie a échoué.') }, icone('copy'), ' Copier la consigne')));
+    };
     const page = h('div', { class: 'seq-page' },
       this.barre(() => this.fermer(), s.titre || 'Séquence sans titre', 'Fiche de séquence', [
         h('button', { class: 'btn', title: 'Rechercher et remplacer', 'aria-label': 'Rechercher et remplacer', onclick: () => ouvrirRemplacer(cibleSequence(s)) }, icone('search')),
@@ -2413,12 +2592,11 @@ const Seq = {
           champ(s, 'titre', 'Titre de la séquence', { large: true, placeholder: 'Ex. : Lo que la música no olvida', apres: majTitre }),
           h('div', { class: 'champ' }, h('label', { for: 'c-niveau-' + s.id }, 'Niveau'),
             h('div', { style: 'display:flex;gap:8px;align-items:center' }, (() => {
-              const sel = h('select', { id: 'c-niveau-' + s.id, style: 'flex:1' },
-                h('optgroup', { label: 'Collège' }, COLLEGE.niveaux.map(n => h('option', { value: n }, n))),
-                h('optgroup', { label: 'Lycée' }, [['2de', 'Seconde'], ['1re', 'Première'], ['Tle', 'Terminale']].map(([v, t]) => h('option', { value: v }, t))));
+              const sel = h('select', { id: 'c-niveau-' + s.id, style: 'flex:1' }, [['2de', 'Seconde'], ['1re', 'Première'], ['Tle', 'Terminale']].map(([v, t]) => h('option', { value: v }, t)));
+              if (!COLLEGE.lycee(s.niveau)) sel.prepend(h('option', { value: s.niveau }, s.niveau + ' (collège)'));
               sel.value = s.niveau;
               sel.onchange = () => {
-                const avant = COLLEGE.lycee(s.niveau); s.niveau = sel.value; this.modif(); cyc.textContent = COLLEGE.cycle(s.niveau);
+                const avant = COLLEGE.lycee(s.niveau); s.niveau = sel.value; this.modif(); cyc.textContent = COLLEGE.cycle(s.niveau); dessinerAxe();
                 if (avant !== COLLEGE.lycee(s.niveau)) { const y = window.scrollY; this.rendre(); window.scrollTo(0, y); toast(COLLEGE.lycee(s.niveau) ? 'Fiche adaptée au lycée : disciplines, compétences et épreuves du bac.' : 'Fiche adaptée au collège : disciplines, compétences et socle commun.'); }
               };
               return sel;
@@ -2427,9 +2605,10 @@ const Seq = {
             const groupes = ly ? COLLEGE.disciplinesLycee : [['', COLLEGE.disciplines]];
             const sel = h('select', { id: 'c-discipline-' + s.id }, groupes.map(([g, l]) => g ? h('optgroup', { label: g }, l.map(x => h('option', { value: x }, x))) : l.map(x => h('option', { value: x }, x))));
             if (s.discipline && !groupes.some(([, l]) => l.includes(s.discipline))) sel.prepend(h('option', { value: s.discipline }, s.discipline));
-            sel.value = s.discipline; sel.onchange = () => { s.discipline = sel.value; this.modif(); dessinerComp(); };
+            sel.value = s.discipline; sel.onchange = () => { s.discipline = sel.value; this.modif(); dessinerComp(); dessinerAxe(); majConsigne(); };
             return h('div', { class: 'champ' }, h('label', { for: sel.id }, ly ? 'Discipline ou spécialité' : 'Discipline'), sel);
           })(),
+          zoneAxe,
           ly ? champ(s, 'voie', 'Voie', { type: 'select', options: COLLEGE.voies }) : null,
           ly ? champ(s, 'serie', 'Série ou spécialités de la classe', { placeholder: 'Ex. : STMG, spé maths-PC…' }) : null,
           champ(s, 'classes', 'Classe(s)', { placeholder: ly ? 'Ex. : Tle 3, 1re STMG 2' : 'Ex. : 5e B, 5e D' }),
@@ -2446,8 +2625,16 @@ const Seq = {
           zoneComp,
           ly ? puces(s, 'examens', COLLEGE.examens, { label: 'Épreuves du baccalauréat préparées', libre: 'Ajouter une épreuve' }) : puces(s, 'domaines', COLLEGE.domaines, { label: 'Domaines du socle commun' }),
           puces(s, 'parcours', COLLEGE.parcours, { label: 'Parcours éducatifs' })),
-        this.bloc('Tâche finale et évaluation', null,
-          champ(s, 'tacheFinale', 'Tâche finale ou projet', { type: 'textarea', large: true }),
+        COLLEGE.lycee(s.niveau) ? this.blocObjectifsAnnuels() : null,
+        this.bloc('Tâche finale et évaluation', "Les cinq paramètres d'Estaire et Zanón aident à formuler la consigne donnée aux élèves.",
+          champ(s, 'tacheFinale', 'Tâche finale ou projet', { type: 'textarea', large: true, rows: 2, placeholder: 'Ex. : « Raíces » : une capsule de radio sur un genre musical', apres: () => majConsigne() }),
+          champ(s, 'tfQui', '¿Quién? Le rôle des élèves', { type: 'textarea', rows: 2, placeholder: 'Sois periodistas de la radio del instituto.', apres: () => majConsigne() }),
+          champ(s, 'tfQuoi', '¿Qué? La production', { type: 'textarea', rows: 2, placeholder: 'Una cápsula de radio sobre…', apres: () => majConsigne() }),
+          champ(s, 'tfComment', '¿Cómo? Les modalités', { type: 'textarea', rows: 2, placeholder: 'En grupos de tres, 4 min 30, sin leer…', apres: () => majConsigne() }),
+          champ(s, 'tfPourQui', '¿Para quién? Les destinataires', { type: 'textarea', rows: 2, placeholder: 'Los alumnos y profesores del instituto.', apres: () => majConsigne() }),
+          champ(s, 'tfPourQuoi', '¿Para qué? La finalité', { type: 'textarea', rows: 2, placeholder: 'Para que descubran…', apres: () => majConsigne() }),
+          (() => { const z = puces(s, 'tfActivites', COLLEGE.activitesLangagieres, { label: 'Activités langagières de la tâche finale' }); z.addEventListener('click', () => setTimeout(majConsigne, 0)); return z; })(),
+          (majConsigne(), zoneConsigne),
           champ(s, 'evalDiag', 'Évaluation diagnostique', { type: 'textarea' }),
           champ(s, 'evalForm', 'Évaluation formative', { type: 'textarea' }),
           champ(s, 'evalSomm', 'Évaluation sommative', { type: 'textarea' })),
@@ -2455,8 +2642,166 @@ const Seq = {
           champ(s, 'differenciation', 'Différenciation', { type: 'textarea', placeholder: 'Aides, PAP, PPS, élèves allophones, approfondissements…' }),
           champ(s, 'materiel', 'Matériel et ressources', { type: 'textarea', placeholder: 'Manuel p. …, fiches, logiciels, vidéos…' }),
           champ(s, 'notes', 'Notes', { type: 'textarea' })),
-        this.blocSeances()));
+        this.blocSeances(),
+        this.blocDiario()));
     return page;
+  },
+  blocObjectifsAnnuels() {
+    const s = this.courante, ref = COLLEGE.referentiel(s.niveau);
+    const groupe = (titre, liste) => puces(s, 'objAnnuels', liste.map(([k, t]) => t ? [k, t] : k), { label: titre, ferme: true, vide: 'Aucun objectif personnel pour ce niveau : ajoutez-en depuis la progression annuelle.' });
+    return h('section', { class: 'seq-bloc' },
+      h('h3', {}, 'Objectifs de la progression annuelle'),
+      h('p', { class: 'aide' }, "Cochez les objectifs du programme et du CECRL travaillés dans cette séquence. L'axe choisi plus haut compte déjà."),
+      groupe('Axes du programme', ref[0][1].filter(([k]) => k !== s.axe)),
+      h('div', { class: 'champ large' }, h('span', { class: 'etiquette' }, 'Activités langagières et CECRL'), (() => {
+        // une ligne par activité : deux niveaux à cocher
+        const z = h('div', { class: 'mcer-grille' });
+        Object.entries(COLLEGE.sigles).forEach(([sig, nom]) => {
+          z.append(h('span', { class: 'mcer-nom' }, nom), puces(s, 'objAnnuels', ref[1][1].filter(([k]) => k.split(' ')[0] === sig), { label: '', ferme: true }).lastChild);
+        });
+        return z;
+      })()),
+      groupe('Mes objectifs', ref[2][1]),
+      h('div', { class: 'rangee-g' }, h('button', { class: 'btn small', onclick: () => this.ouvrirProgression(s.niveau) }, icone('list-checks'), ' Voir la progression annuelle')));
+  },
+
+  /* --- Progression annuelle par niveau : ce qui est vu, en cours, pas encore fait --- */
+  etatSequence(s) {
+    const n = s.seances.length, faites = s.seances.filter(x => x.fait).length, auj = new Date().toISOString().slice(0, 10);
+    if ((n && faites === n) || (s.fin && s.fin < auj)) return 'vu';
+    if (faites || (s.debut && s.debut <= auj)) return 'cours';
+    return 'prevu';
+  },
+  ouvrirProgression(niveau) {
+    this.courante = null; this.seance = null; this.progression = niveau || '2de';
+    $('#accueil').hidden = true; $('#editeur').hidden = true; this.vue().hidden = false; this.rendre(); window.scrollTo(0, 0);
+  },
+  pageProgression() {
+    const niv = this.progression, ref = COLLEGE.referentiel(niv);
+    const seqs = S.sequences.filter(s => s.niveau === niv).sort((a, b) => (a.debut || '9').localeCompare(b.debut || '9') || (a.periode || '').localeCompare(b.periode || '') || (a.titre || '').localeCompare(b.titre || ''));
+    const couvre = (s, k) => s.axe === k || (s.objAnnuels || []).includes(k);
+    const ETATS = { vu: 'Vu', cours: 'En cours', prevu: 'Prévu', non: 'Pas encore' };
+    const etatObj = k => { const e = seqs.filter(s => couvre(s, k)).map(s => this.etatSequence(s)); return e.includes('vu') ? 'vu' : e.includes('cours') ? 'cours' : e.length ? 'prevu' : 'non'; };
+    const tous = ref.flatMap(([, l]) => l.map(([k]) => k));
+    const compte = { vu: 0, cours: 0, prevu: 0, non: 0 }; tous.forEach(k => compte[etatObj(k)]++);
+    const onglets = h('div', { class: 'prog-onglets' }, [['2de', 'Seconde'], ['1re', 'Première'], ['Tle', 'Terminale']].map(([v, t]) =>
+      h('button', { class: 'btn' + (v === niv ? ' primary' : ''), onclick: () => { this.progression = v; this.rendre(); } }, t)));
+    const ligne = (k, t, perso) => {
+      const e = etatObj(k);
+      return h('tr', {},
+        h('th', { scope: 'row' }, t ? [h('b', {}, k), ' ', h('span', { class: 'aide' }, t)] : k,
+          perso ? h('button', { class: 'w-act', title: 'Retirer cet objectif', 'aria-label': 'Retirer cet objectif', onclick: async () => {
+            if (!(await confirmer('Retirer « ' + k + ' » ?', 'Il disparaît de la progression ' + niv + ' et des fiches de séquence.', 'Retirer'))) return;
+            S.objectifsPerso[niv] = S.objectifsPerso[niv].filter(x => x !== k); S.sequences.forEach(s => { if ((s.objAnnuels || []).includes(k)) { s.objAnnuels = s.objAnnuels.filter(x => x !== k); s.modifie = Date.now(); } }); modifie(null); this.rendreIci();
+          } }, icone('x')) : null),
+        seqs.map(s => {
+          const auto = s.axe === k, on = couvre(s, k);
+          return h('td', { class: 'prog-case' }, h('button', {
+            class: 'prog-coche' + (on ? ' on ' + this.etatSequence(s) : ''), 'aria-pressed': on ? 'true' : 'false', disabled: auto,
+            title: auto ? 'Axe choisi dans la fiche de la séquence' : (on ? 'Décocher' : 'Cocher') + ' pour « ' + (s.titre || 'Séquence') + ' »',
+            onclick: () => { s.objAnnuels = on ? s.objAnnuels.filter(x => x !== k) : [...(s.objAnnuels || []), k]; modifie(s); this.rendreIci(); }
+          }, on ? icone('check') : ''));
+        }),
+        h('td', {}, h('span', { class: 'prog-etat ' + e }, ETATS[e])));
+    };
+    const table = h('table', { class: 'prog-tab' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Objectif'), seqs.map((s, i) => h('th', { class: 'prog-seq' },
+        h('button', { class: 'lien-seq', title: 'Ouvrir la fiche', onclick: () => { this.progression = null; this.ouvrir(s.id); } }, 'Séq. ' + (i + 1)),
+        h('span', {}, s.titre || 'Sans titre'), h('span', { class: 'prog-etat ' + this.etatSequence(s) }, ETATS[this.etatSequence(s)]))), h('th', {}, 'Bilan'))),
+      ref.map(([titre, liste], gi) => h('tbody', {},
+        h('tr', { class: 'prog-groupe' }, h('th', { colspan: seqs.length + 2 }, titre)),
+        liste.map(([k, t]) => ligne(k, t, gi === 2)),
+        gi === 2 ? h('tr', {}, h('td', { colspan: seqs.length + 2 }, h('button', { class: 'btn small', onclick: async () => {
+          const t = await demander('Nouvel objectif pour ' + ({ '2de': 'la Seconde', '1re': 'la Première', Tle: 'la Terminale' })[niv] + ' (ex. : le subjonctif présent, la guerre civile…)', '', 'Ajouter'); if (!t || !t.trim()) return;
+          S.objectifsPerso = S.objectifsPerso || {}; const l = S.objectifsPerso[niv] = S.objectifsPerso[niv] || [];
+          if (!l.includes(t.trim())) l.push(t.trim()); modifie(null); this.rendreIci();
+        } }, '+ Ajouter un objectif'))) : null)));
+    return h('div', { class: 'seq-page' },
+      this.barre(() => this.fermer(), 'Progression annuelle', ({ '2de': 'Seconde', '1re': 'Première', Tle: 'Terminale' })[niv], [
+        h('button', { class: 'btn', onclick: () => this.imprimerProgression(table, niv) }, icone('printer'), ' Imprimer')]),
+      h('div', { class: 'wrap seq-corps' },
+        h('section', { class: 'seq-bloc' }, onglets,
+          h('p', { class: 'aide' }, "Une colonne par séquence du niveau. Cochez les objectifs travaillés : la colonne « Bilan » montre ce qui est déjà vu (séquence terminée), en cours, seulement prévu ou pas encore abordé. Une séquence est terminée quand toutes ses séances sont cochées « réalisée » ou que sa date de fin est passée."),
+          h('div', { class: 'prog-resume' }, Object.entries(ETATS).map(([e, t]) => h('span', { class: 'prog-etat ' + e }, t + ' : ' + compte[e]))),
+          seqs.length ? null : h('div', { class: 'vide' }, 'Aucune séquence de ce niveau pour l\'instant. Créez-en une depuis l\'accueil : elle apparaîtra ici en colonne.'),
+          h('div', { class: 'prog-defile' }, table))));
+  },
+  imprimerProgression(table, niv) {
+    const z = $('#impression'); z.innerHTML = '';
+    const t = table.cloneNode(true); t.querySelectorAll('button.w-act').forEach(b => b.remove());
+    t.querySelectorAll('tr:last-child td[colspan] button').forEach(b => b.closest('tr').remove());
+    z.append(h('h1', {}, 'Progression annuelle - ' + ({ '2de': 'Seconde', '1re': 'Première', Tle: 'Terminale' })[niv]), t);
+    document.title = 'Progression annuelle ' + niv;
+    window.addEventListener('afterprint', () => { document.title = 'Tableau de Classe'; }, { once: true });
+    setTimeout(() => window.print(), 50);
+  },
+  libellesTache(s) {
+    const en = /Anglais/.test(s.discipline || '');
+    return en
+      ? { qui: 'Who?', quoi: 'What?', comment: 'How?', pourQui: 'For whom?', pourQuoi: 'What for?', act: 'Skills:', noms: { "Compréhension de l'oral": 'Listening', "Compréhension de l'écrit": 'Reading', 'Expression orale en continu': 'Speaking', 'Interaction orale': 'Spoken interaction', 'Expression écrite': 'Writing', 'Médiation': 'Mediation' } }
+      : { qui: '¿Quién?', quoi: '¿Qué?', comment: '¿Cómo?', pourQui: '¿Para quién?', pourQuoi: '¿Para qué?', act: 'Actividades:', noms: { "Compréhension de l'oral": 'Comprensión oral', "Compréhension de l'écrit": 'Comprensión escrita', 'Expression orale en continu': 'Expresión oral en continuo', 'Interaction orale': 'Interacción oral', 'Expression écrite': 'Expresión escrita', 'Médiation': 'Mediación' } };
+  },
+  rendreIci() { const y = window.scrollY; this.rendre(); window.scrollTo(0, y); },
+
+  /* --- Diario de clase : une progression par groupe (lexique et synthèse de chaque cours réalisé) --- */
+  blocDiario() {
+    const s = this.courante; if (!Array.isArray(s.progresiones)) s.progresiones = [];
+    const cont = h('div', { class: 'diario' });
+    s.progresiones.forEach(g => cont.append(this.grupoDiario(g)));
+    if (!s.progresiones.length) cont.append(h('div', { class: 'vide' }, 'Todavía no hay ningún grupo. Añade el primero (por ejemplo «2nde 3») y, después de cada clase, anota el léxico y la síntesis.'));
+    return h('section', { class: 'seq-bloc' },
+      h('h3', {}, 'Diario de clase: léxico y síntesis'),
+      h('p', { class: 'aide' }, 'Una progresión por grupo. Después de cada clase, anota el léxico que ha surgido y la síntesis (huella escrita). Aquí no se guardan los tableros.'),
+      cont,
+      h('div', { class: 'rangee-g' }, h('button', { class: 'btn primary', onclick: async () => {
+        const n = await demander('Nombre del grupo', (s.classes || '').split(/[,;]/)[0].trim(), 'Añadir'); if (!n) return;
+        s.progresiones.push({ id: uid(), grupo: n, sesiones: [] }); this.modif(); this.rendreIci();
+      } }, '+ Añadir un grupo')));
+  },
+  grupoDiario(g) {
+    const s = this.courante;
+    const nom = h('input', { type: 'text', value: g.grupo, 'aria-label': 'Nombre del grupo' }); nom.oninput = () => { g.grupo = nom.value; this.modif(); };
+    const lexico = [...new Set(g.sesiones.flatMap(e => (e.lexico || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean)))];
+    const tarjeta = h('div', { class: 'diario-grupo' },
+      h('div', { class: 'diario-tete' }, icone('notebook-pen'), nom, h('span', { class: 'aide' }, g.sesiones.length + ' clase' + (g.sesiones.length > 1 ? 's' : '')),
+        h('button', { class: 'btn small ghost danger', onclick: async () => { if (await confirmer('¿Eliminar el grupo «' + g.grupo + '»?', 'Se borrarán su léxico y sus síntesis.', 'Eliminar')) { s.progresiones = s.progresiones.filter(x => x !== g); this.modif(); this.rendreIci(); } } }, 'Eliminar')));
+    g.sesiones.forEach((e, k) => tarjeta.append(this.sesionDiario(g, e, k)));
+    tarjeta.append(h('div', { class: 'rangee-g' },
+      h('button', { class: 'btn', onclick: () => { g.sesiones.push({ id: uid(), fecha: new Date().toISOString().slice(0, 10), seanceId: '', lexico: '', sintesis: '', deberes: '' }); this.modif(); this.rendreIci(); } }, '+ Añadir una clase realizada'),
+      lexico.length ? h('button', { class: 'btn', onclick: async () => {
+        const html = `<p><b>Léxico - ${esc(g.grupo)} - ${esc(s.titre || '')}</b></p><p>${lexico.map(esc).join(' - ')}</p>`;
+        toast((await copierRiche(html, lexico.join(' - '))) ? 'Léxico copiado.' : 'La copia ha fallado.');
+      } }, icone('copy'), ' Copiar el léxico acumulado') : null));
+    if (lexico.length) tarjeta.append(h('div', { class: 'lexico-acum' }, h('b', {}, 'Léxico acumulado (' + lexico.length + '): '), lexico.join(' - ')));
+    return tarjeta;
+  },
+  sesionDiario(g, e, k) {
+    const s = this.courante;
+    const sel = h('select', { id: 'c-seance-' + e.id }, h('option', { value: '' }, '—'), s.seances.map((se, i) => h('option', { value: se.id }, 'S' + (i + 1) + (se.titre ? ' - ' + se.titre : ''))));
+    sel.value = e.seanceId || '';
+    sel.onchange = () => {
+      e.seanceId = sel.value; const se = s.seances.find(x => x.id === e.seanceId);
+      if (se && !e.sintesis && se.traceEcrite) e.sintesis = se.traceEcrite;
+      if (se && !e.deberes && se.devoirs) e.deberes = se.devoirs;
+      this.modif(); this.rendreIci();
+    };
+    const copiar = async () => {
+      const se = s.seances.find(x => x.id === e.seanceId);
+      const titulo = [g.grupo, e.fecha ? new Date(e.fecha + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }) : '', se && se.titre].filter(Boolean).join(' - ');
+      const parte = (t, v) => v && v.trim() ? `<p><b>${t}</b><br>${esc(v).replace(/\n/g, '<br>')}</p>` : '';
+      const html = `<p><b>${esc(titulo)}</b></p>` + parte('Léxico:', e.lexico) + parte('Síntesis:', e.sintesis) + parte('Deberes:', e.deberes);
+      toast((await copierRiche(html, texteDe(html))) ? 'Copiado: pégalo en el ENT (Ctrl+V).' : 'La copia ha fallado.');
+    };
+    return h('div', { class: 'diario-sesion' },
+      h('h4', {}, 'Clase ' + (k + 1), h('span', { style: 'flex:1' }),
+        h('button', { class: 'btn small', onclick: copiar }, icone('copy'), ' Copiar para el ENT'),
+        h('button', { class: 'w-act', title: 'Eliminar esta clase', 'aria-label': 'Eliminar esta clase', onclick: async () => { if (await confirmer('¿Eliminar la clase ' + (k + 1) + '?', '', 'Eliminar')) { g.sesiones.splice(k, 1); this.modif(); this.rendreIci(); } } }, icone('x'))),
+      h('div', { class: 'form-grille' },
+        champ(e, 'fecha', 'Fecha', { type: 'date' }),
+        h('div', { class: 'champ' }, h('label', { for: sel.id }, 'Sesión preparada'), sel),
+        champ(e, 'lexico', 'Léxico que ha surgido en clase', { type: 'textarea', large: true, rows: 2, placeholder: 'la huella, los antepasados, borrar…' }),
+        champ(e, 'sintesis', 'Síntesis / huella escrita', { type: 'textarea', large: true, rows: 4 }),
+        champ(e, 'deberes', 'Deberes', { type: 'textarea', large: true, rows: 2 })));
   },
   blocSeances() {
     const s = this.courante, liste = h('div', { class: 'seances' });
@@ -2517,7 +2862,7 @@ const Seq = {
             champ(p, 'eleves', 'Activité des élèves', { type: 'textarea', rows: 2 }),
             champ(p, 'materiel', 'Matériel, supports', { large: true }))));
       });
-      if (!se.deroulement.length) phases.append(h('div', { class: 'vide' }, 'Pas encore de phase. Partez du déroulement type d\'une heure de collège, ou ajoutez vos phases une à une.'));
+      if (!se.deroulement.length) phases.append(h('div', { class: 'vide' }, 'Pas encore de phase. Choisissez un déroulement type, ou ajoutez vos phases une à une.'));
     };
     dessinerPhases(); majFrise();
     let zoneLien = h('div', { class: 'champ large' });
@@ -2565,24 +2910,36 @@ const Seq = {
 
   /* --- Lien avec le tableau --- */
   creerTableau(s, se, i) {
+    const lg = /Espagnol/.test(s.discipline || '') ? 'es' : /Anglais/.test(s.discipline || '') ? 'en' : 'fr';
+    const L = {
+      es: ['1 - Objetivo y documento', '2 - Actividad y corrección', '3 - Síntesis y deberes', 'Objetivo', 'Documento', 'Consigna', 'Corrección', 'Síntesis / huella escrita', 'Deberes'],
+      en: ['1 - Objective and document', '2 - Activity and correction', '3 - Summary and homework', 'Objective', 'Document', 'Task', 'Correction', 'Summary', 'Homework'],
+      fr: ['1 - Objectif et document', '2 - Mise en activité et correction', '3 - Synthèse et devoirs', 'Objectif', 'Document', 'Consigne', 'Correction', 'Synthèse / trace écrite', 'Devoirs']
+    }[lg];
+    const ph = k => se.deroulement[k] || {};
+    const min = (k, def) => Math.max(60, (+ph(k).duree || def) * 60);
+    const txt = (x, y, ww, hh, html, taille, titre) => ({ ...nouveauWidget('texte'), x, y, w: ww, h: hh, titre, data: { html, taille, couleur: 0, align: 'left' } });
+    const vide = (x, y, ww, hh, titre) => txt(x, y, ww, hh, '', 9, titre);
+    const br = t => esc(t).replace(/\n/g, '<br>');
+    const ecr = (nom, widgets) => { const e = nouvelEcran(nom); e.fond = { type: 'css', v: FOND_PAPIER }; widgets.forEach((w, k) => { w.z = k + 1; }); e.widgets = widgets; return e; };
     const c = { id: uid(), titre: [s.titre, 'S' + (i + 1) + (se.titre ? ' ' + se.titre : '')].filter(Boolean).join(' - '), ecrans: [], modifie: Date.now() };
-    const e1 = nouvelEcran('Accueil'); e1.fond = { type: 'css', v: FOND_PAPIER };
-    const html = `<b>${esc(se.titre || 'Séance ' + (i + 1))}</b>` + (s.titre ? `<br>${esc(s.titre)}` : '') + (se.objectif ? `<br><br>🎯 ${esc(se.objectif)}` : '');
-    const etapes = se.deroulement.length ? se.deroulement.map(p => ({ t: (p.phase || 'Étape') + (p.duree ? ' (' + p.duree + ' min)' : ''), ok: false })) : [{ t: 'Rituel d\'entrée', ok: false }, { t: 'Activité', ok: false }, { t: 'Trace écrite', ok: false }];
-    e1.widgets = [
-      { ...nouveauWidget('texte'), x: 3, y: 4, w: 58, h: 36, z: 1, data: { html, taille: 6, couleur: 0, align: 'left' } },
-      { ...nouveauWidget('horloge'), x: 64, y: 4, w: 33, h: 22, z: 2 },
-      { ...nouveauWidget('liste'), x: 3, y: 44, w: 58, h: 52, z: 3, data: { items: etapes } },
-      { ...nouveauWidget('consignes'), x: 64, y: 30, w: 33, h: 34, z: 4 },
-      { ...nouveauWidget('minuteur'), x: 64, y: 68, w: 33, h: 28, z: 5 }];
-    c.ecrans.push(e1);
-    if (se.traceEcrite) {
-      const e2 = nouvelEcran('Trace écrite'); e2.fond = { type: 'css', v: FOND_LIGNES };
-      e2.widgets = [{ ...nouveauWidget('texte'), x: 5, y: 5, w: 90, h: 88, z: 1, data: { html: '<b>Trace écrite</b><br>' + esc(se.traceEcrite).replace(/\n/g, '<br>'), taille: 5, couleur: 0, align: 'left' } }];
-      c.ecrans.push(e2);
-    }
+    if (lg === 'es') c.langue = 'es';
+    c.ecrans.push(ecr(L[0], [
+      txt(2, 3, 62, 40, `<div style="font-size:1.5em;font-weight:800;line-height:1.1">${esc(se.titre || 'Sesión ' + (i + 1))}</div>` + (se.objectif ? `<div style="background:#f3efe4;color:#1f2933;border-radius:10px;padding:.35em .6em;margin-top:.4em"><b>${L[3]}:</b> ${br(se.objectif)}</div>` : ''), 9, L[3]),
+      { ...nouveauWidget('lien'), x: 2, y: 46, w: 62, h: 51, titre: L[4] },
+      { ...nouveauWidget('horloge'), x: 66, y: 3, w: 32, h: 26 },
+      { ...nouveauWidget('consignes'), x: 66, y: 32, w: 32, h: 33, data: { mode: 'ecoute' } },
+      { ...nouveauWidget('minuteur'), x: 66, y: 68, w: 32, h: 29, data: { duree: min(0, 10), restant: min(0, 10), fin: null } }]));
+    c.ecrans.push(ecr(L[1], [
+      ph(1).eleves ? txt(2, 3, 62, 40, br(ph(1).eleves), 9, L[5]) : vide(2, 3, 62, 40, L[5]),
+      { ...nouveauWidget('minuteur'), x: 66, y: 3, w: 32, h: 40, data: { duree: min(1, 30), restant: min(1, 30), fin: null } },
+      vide(2, 46, 96, 51, L[6])]));
+    c.ecrans.push(ecr(L[2], [
+      se.traceEcrite ? txt(2, 3, 62, 94, br(se.traceEcrite), 7, L[7]) : vide(2, 3, 62, 94, L[7]),
+      { ...nouveauWidget('minuteur'), x: 66, y: 3, w: 32, h: 30, data: { duree: min(2, 15), restant: min(2, 15), fin: null } },
+      se.devoirs ? txt(66, 36, 32, 61, br(se.devoirs), 8, L[8]) : vide(66, 36, 32, 61, L[8])]));
     S.cours.push(c); se.coursId = c.id; modifie(c); this.modif();
-    toast('Tableau créé. Touchez « Ouvrir le tableau » pour le voir ou le compléter.');
+    toast('Tableau créé en trois écrans. Touchez « Ouvrir le tableau » pour le voir ou le compléter.');
   },
   projeter(se) {
     if (!S.cours.some(c => c.id === se.coursId)) { toast('Ce cours a été supprimé.'); se.coursId = null; this.modif(); this.rendre(); return; }
@@ -2608,12 +2965,15 @@ const Seq = {
         h('p', { class: 'imp-sous' }, [s.discipline, [s.niveau, COLLEGE.cycle(s.niveau)].filter(Boolean).join(' - '), COLLEGE.lycee(s.niveau) ? [s.voie && 'voie ' + s.voie.toLowerCase(), s.serie].filter(Boolean).join(', ') : '', s.classes, s.periode, s.debut && s.fin ? 'du ' + dateCourte(s.debut) + ' au ' + dateCourte(s.fin) : ''].filter(Boolean).join(' — ')),
         lignes([['Problématique', s.problematique], [COLLEGE.lycee(s.niveau) ? 'Programme' : 'Attendus de fin de cycle', s.attendus], ['Connaissances et compétences associées', s.connaissances], ['Objectifs', s.objectifs], ['Prérequis', s.prerequis],
           ['Compétences travaillées', s.competences], ['Épreuves préparées', COLLEGE.lycee(s.niveau) ? s.examens : []], ['Domaines du socle', COLLEGE.lycee(s.niveau) ? [] : s.domaines.map(d => (COLLEGE.domaines.find(x => x[0] === d) || [d, ''])).map(([c, t]) => t ? c + ' ' + t : c)], ['Parcours', s.parcours],
-          ['Tâche finale', s.tacheFinale], ['Évaluation diagnostique', s.evalDiag], ['Évaluation formative', s.evalForm], ['Évaluation sommative', s.evalSomm],
+          ['Axe du programme', s.axe], ['Objectifs de la progression annuelle', s.objAnnuels || []], ['Tâche finale', s.tacheFinale], ['¿Quién?', s.tfQui], ['¿Qué?', s.tfQuoi], ['¿Cómo?', s.tfComment], ['¿Para quién?', s.tfPourQui], ['¿Para qué?', s.tfPourQuoi], ['Activités langagières', s.tfActivites || []], ['Évaluation diagnostique', s.evalDiag], ['Évaluation formative', s.evalForm], ['Évaluation sommative', s.evalSomm],
           ['Différenciation', s.differenciation], ['Matériel et ressources', s.materiel], ['Notes', s.notes]]));
       if (s.seances.length) z.append(h('h2', {}, 'Progression'), h('table', { class: 'imp-tab imp-deroul' },
         h('thead', {}, h('tr', {}, ['', 'Séance', 'Date', 'Durée', 'Objectif'].map(t => h('th', {}, t)))),
         h('tbody', {}, s.seances.map((se, i) => h('tr', {}, h('td', {}, 'S' + (i + 1)), h('td', {}, h('b', {}, se.titre)), h('td', {}, dateCourte(se.date)), h('td', {}, se.duree ? dureeTxt(+se.duree) : ''), h('td', {}, se.objectif))))));
       s.seances.forEach((se, i) => z.append(seanceHTML(se, i)));
+      (s.progresiones || []).filter(g => g.sesiones.length).forEach(g => z.append(h('section', { class: 'imp-seance' }, h('h2', {}, 'Diario de clase - ' + g.grupo),
+        h('table', { class: 'imp-tab imp-deroul' }, h('thead', {}, h('tr', {}, ['Fecha', 'Sesión', 'Léxico', 'Síntesis', 'Deberes'].map(t => h('th', {}, t)))),
+          h('tbody', {}, g.sesiones.map(e => { const se = s.seances.find(x => x.id === e.seanceId); return h('tr', {}, h('td', {}, dateCourte(e.fecha)), h('td', {}, se ? se.titre : ''), h('td', {}, e.lexico), h('td', {}, e.sintesis), h('td', {}, e.deberes)); }))))));
     }
     document.title = (seule ? 'Séance - ' : 'Séquence - ') + (s.titre || 'sans titre');
     const fin = () => { document.title = 'Tableau de Classe'; };
@@ -2634,8 +2994,8 @@ new ResizeObserver(ajusterScene).observe($('#sceneZone'));
 
 /* Dock */
 const dock = $('#dock');
-['texte', 'minuteur', 'chrono', 'horloge', 'noms', 'groupes', 'consignes', 'feu', 'des', 'sondage', 'liste', 'image', 'dessin', 'sonometre'].forEach((k, i) => {
-  if (i === 4 || i === 9) dock.append(h('span', { class: 'sep' }));
+['texte', 'minuteur', 'chrono', 'horloge', 'noms', 'groupes', 'consignes', 'feu', 'des', 'sondage', 'liste', 'lien', 'fichier', 'image', 'dessin', 'sonometre'].forEach((k, i) => {
+  if (i === 4 || i === 9 || i === 11) dock.append(h('span', { class: 'sep' }));
   dock.append(h('button', { class: 'outil', 'data-type': k, onclick: () => ajouterOutil(k) }, icone(ICONE_OUTIL[k], 'outil-ico'), T[k].nom));
 });
 dock.append(h('span', { class: 'sep' }), h('button', { class: 'outil lib', 'data-type': 'lib', onclick: ouvrirBibliotheque }, icone('library', 'outil-ico'), 'Bibliothèque'));
@@ -2739,7 +3099,7 @@ function cibleTableau() {
   };
 }
 // Séquence / séance : les champs de texte uniquement (jamais les identifiants, dates, listes à cocher ou valeurs de menus)
-const CHAMPS_FIXES = new Set(['id', 'coursId', 'date', 'debut', 'fin', 'niveau', 'discipline', 'voie', 'periode', 'modalite', 'duree', 'fait', 'modifie', 'competences', 'domaines', 'parcours', 'examens']);
+const CHAMPS_FIXES = new Set(['id', 'coursId', 'axe', 'tfActivites', 'fecha', 'seanceId', 'date', 'debut', 'fin', 'niveau', 'discipline', 'voie', 'periode', 'modalite', 'duree', 'fait', 'modifie', 'competences', 'domaines', 'parcours', 'examens']);
 function remplacerChamps(o, f) {
   for (const k of Object.keys(o)) {
     if (CHAMPS_FIXES.has(k)) continue;
@@ -2865,6 +3225,7 @@ async function integrerImagesExemple(c) {
 }
 
 remplirIcones();
+$('#btnProgression').onclick = () => Seq.ouvrirProgression(Seq.progression || '2de');
 (async function demarrer() {
   await Stock.ouvrir();
   const s = await Stock.lire('etat');
